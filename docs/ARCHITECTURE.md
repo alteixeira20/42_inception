@@ -36,7 +36,7 @@ flowchart TB
         DB["MariaDB"]
         Redis["Redis Cache"]
         FTP["vsftpd / FTPS"]
-        Static["Static Showcase"]
+        Static["Developer Portfolio"]
         Adminer["Adminer / PHP-FPM"]
         Monit["Monit"]
 
@@ -91,7 +91,7 @@ flowchart TB
 | Service | Technology | Responsibility |
 |---|---|---|
 | NGINX | NGINX | HTTPS entry point, TLS termination, request routing |
-| WordPress | WordPress + PHP-FPM | Dynamic website and application logic |
+| WordPress | WordPress + PHP-FPM | Dynamic Inception infrastructure presentation |
 | MariaDB | MariaDB | Relational database and persistent application data |
 
 Every service uses a custom Dockerfile built from Debian 12 (Bookworm). Prebuilt application images are not permitted.
@@ -102,7 +102,7 @@ Every service uses a custom Dockerfile built from Debian 12 (Bookworm). Prebuilt
 |---|---|---|
 | Redis | Redis | WordPress object caching |
 | FTP | vsftpd | Encrypted file transfers to WordPress storage |
-| Static website | HTML, CSS, JavaScript + Lighttpd | Infrastructure showcase |
+| Static website | HTML, CSS, JavaScript + Lighttpd | Independent developer portfolio |
 | Adminer | Adminer + PHP-FPM | Database administration |
 | Monitoring | Monit | Service availability and health monitoring |
 
@@ -452,7 +452,7 @@ FTP must not provide unrestricted access to the container filesystem or to Maria
 </details>
 
 <details>
-<summary><strong>Static website: Inception showcase</strong></summary>
+<summary><strong>Static website: Developer portfolio</strong></summary>
 
 The static website is an independent application built using:
 
@@ -461,7 +461,7 @@ The static website is an independent application built using:
 - JavaScript
 - Lighttpd
 
-Its purpose is to present the Inception infrastructure, including its components, architecture, and technical concepts.
+Its purpose is to showcase software engineering projects, technologies, and relevant professional information independently of WordPress.
 
 The service:
 
