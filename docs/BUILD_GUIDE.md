@@ -77,7 +77,7 @@ The commands below assume you are working from the repository root unless stated
 | Shell | POSIX-compatible shell |
 | Storage | Sufficient space for Docker images and persistent data |
 
-A reasonable starting allocation is 2 virtual CPUs, 4 GB RAM, and 30 GB disk space. These are planning values, not subject requirements. Increase them if the complete bonus stack requires more resources.
+The current local development VM was configured with 2 virtual CPUs, 3 GB RAM, and a 20 GB dynamically allocated disk. These are not subject requirements. Measure actual disk and memory use as images are built, and increase capacity if necessary.
 
 ### Installation
 
@@ -142,6 +142,31 @@ Select a configuration that provides both package installation access and a reac
 > The infrastructure must not depend on a particular VM IP address. Network addresses may differ between machines.
 >
 > Only the local name-resolution and network configuration should need adjustment when rebuilding the VM.
+
+### Recorded local provisioning and SSH access
+
+The current VM is named `42_inception`, runs minimal Debian 12.15 with hostname `inception`, and uses account `paalexan`. Both adapters were observed working:
+
+| VirtualBox adapter | Guest interface | Local address | Purpose |
+|---|---|---|---|
+| NAT | `enp0s3` | `10.0.2.15/24` via DHCP | Package downloads and outbound connectivity |
+| Host-only `vboxnet0` | `enp0s8` | `192.168.56.10/24` assigned manually | SSH and later HTTPS from Ubuntu |
+
+The Ubuntu host's `vboxnet0` address is `192.168.56.1/24`. The only default gateway must remain on the NAT interface. The host-only interface uses no gateway. These addresses describe this installation; they must be adapted if the VM moves to another host or network.
+
+OpenSSH was installed and enabled. A dedicated Ed25519 public key was copied from the Ubuntu host to Debian, and `ssh inception` was successfully tested without a password. The private key must stay on Ubuntu and out of Git.
+
+**Not yet verified:** The guest's host-only IP was added with `ip addr add`, so it may disappear at restart. Do not mark this stage complete until the static `enp0s8` configuration is created under `/etc/network/interfaces.d/` and tested through a reboot. See [Developer Documentation](../DEV_DOC.md#current-local-virtualbox-setup) for the exact `ifupdown` configuration and verification sequence.
+
+Before Docker installation, verify from the Ubuntu terminal:
+
+~~~bash
+ssh inception 'ip -br address && ip route && systemctl is-active ssh'
+~~~
+
+After enabling persistent network configuration, reboot the guest, reconnect with `ssh inception`, and repeat this check. Confirm the default route still uses `enp0s3` and `enp0s8` has `192.168.56.10/24`. Record the outcome. Keep the VirtualBox console available for recovery.
+
+For concise command syntax, see [Command Reference](COMMAND_REFERENCE.md).
 
 **Reference:** [VirtualBox networking documentation](https://www.virtualbox.org/manual/ch06.html)
 
