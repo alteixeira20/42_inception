@@ -7,9 +7,9 @@ A Docker-based infrastructure built from scratch, combining Linux system adminis
 The project deploys a WordPress application with NGINX and MariaDB inside a Debian virtual machine, with optional services extending the infrastructure.
 
 > [!IMPORTANT]
-> **Project status: Documentation and architecture phase**
+> **Project status: Debian VM provisioned; Docker implementation pending**
 >
-> The architecture and implementation guides are being prepared before development. The commands and configurations described below represent the intended interface and must be implemented and validated before the project can be considered operational.
+> Debian 12.15 has been installed in VirtualBox, with working NAT networking and passwordless SSH access from the Ubuntu host. The host-only IP was assigned manually; persistence after reboot still needs to be configured and tested. Docker Engine, images, Compose files, and application services are not yet implemented or validated. The architecture below describes planned behavior, not observed runtime results.
 >
 > The mandatory infrastructure must work independently of every bonus service.
 
@@ -352,6 +352,7 @@ The project follows a documentation-first workflow. The architecture, concepts, 
 | [Architecture](docs/ARCHITECTURE.md) | System design, service boundaries, and technical decisions |
 | [Core Concepts](docs/CONCEPTS.md) | Docker, networking, storage, processes, and related fundamentals |
 | [Build Guide](docs/BUILD_GUIDE.md) | Step-by-step implementation from a clean VM |
+| [Command Reference](docs/COMMAND_REFERENCE.md) | Common command syntax, diagnostic examples, and safety notes |
 | [Bonus Services](docs/BONUS.md) | Detailed bonus service design and requirements |
 | [Validation](docs/VALIDATION.md) | Functional, security, persistence, and evaluation checks |
 | [Developer Documentation](DEV_DOC.md) | Environment setup, development, and operational commands |
