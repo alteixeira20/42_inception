@@ -85,6 +85,7 @@ Run the checks inside the Debian 12 VM unless a step explicitly requires a brows
 ```bash
 cat /etc/os-release
 uname -m
+dpkg-query -W git make curl ca-certificates openssl
 docker version
 docker compose version
 docker info --format '{{.DockerRootDir}}'
@@ -93,8 +94,9 @@ docker info --format '{{.DockerRootDir}}'
 Expected results:
 
 - Debian 12 (Bookworm).
-- Supported CPU architecture.
-- Docker Engine and Compose available.
+- Supported CPU architecture (`x86_64`).
+- Essential administration and build utilities installed and verified (`git`, `make`, `curl`, `ca-certificates`, `openssl`).
+- Docker Engine and Compose available (pending next milestone).
 - Docker data directory under `/home/paalexan/data`.
 
 ### Shared commands
@@ -1138,8 +1140,9 @@ Use this template after implementing and testing the infrastructure.
 
 | Area | Status | Evidence |
 |---|---|---|
+| Host VM base provisioning and utilities | Pass | Debian 12.15, kernel 6.1.0-54-amd64; git 2.39.5, make 4.3, curl 7.88.1, ca-certificates, openssl 3.0.22 installed and verified; outbound HTTPS operational |
 | Repository and Dockerfiles | Not tested | |
-| VM network persistence after reboot | Not tested | |
+| VM network persistence after reboot | Not tested | Configuration file `/etc/network/interfaces.d/enp0s8` configured; reboot test pending |
 | Default Make target and fresh WordPress initialization | Not tested | |
 | Mandatory Compose configuration | Not tested | |
 | NGINX and TLS | Not tested | |

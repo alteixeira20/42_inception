@@ -94,7 +94,6 @@ Recommended host utilities include `curl`, `ca-certificates`, `git`, `make`, and
 
 ```bash
 sudo apt update
-sudo apt upgrade
 sudo apt install -y \
     ca-certificates \
     curl \
@@ -102,6 +101,9 @@ sudo apt install -y \
     make \
     openssl
 ```
+
+> [!NOTE]
+> In this observed minimal Debian 12 environment, `ca-certificates` and `openssl` were present from the initial installation. The package manager installed `git`, `make`, and `curl` along with minimal required dependencies (`libcurl4`, `git-man`, `liberror-perl`, and `patch`).
 
 For Docker host administration, use the VM's account with the necessary privileges.
 
@@ -113,14 +115,26 @@ uname -m
 hostname -I
 df -h
 free -h
+dpkg-query -W git make curl ca-certificates openssl
 ```
 
 **Expected result:**
 
 - Debian 12 (Bookworm).
-- Supported CPU architecture.
-- An assigned network address.
-- Sufficient free disk space and memory.
+- Supported CPU architecture (`x86_64`).
+- Assigned network addresses (`enp0s3` on NAT and `enp0s8` on host-only).
+- Sufficient storage and memory to build container images and run services. Actual resource usage must be monitored and verified during implementation.
+- Required packages installed and verified:
+  - `git` (version 2.39+)
+  - `make` (version 4.3+)
+  - `curl` (version 7.88+)
+  - `ca-certificates`
+  - `openssl` (version 3.0+)
+
+**Observed development VM resources:**
+
+- Virtual disk (`/dev/sda1`): 1.8 GB used out of 19 GB (16 GB available).
+- System RAM: 244 MiB used out of 2.9 GiB (2.7 GiB available).
 
 ### VM networking
 

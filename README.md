@@ -9,7 +9,7 @@ The project deploys a WordPress application with NGINX and MariaDB inside a Debi
 > [!IMPORTANT]
 > **Project status: Debian VM provisioned; Docker implementation pending**
 >
-> Debian 12.15 has been installed in VirtualBox, with working NAT networking and passwordless SSH access from the Ubuntu host. The host-only IP was assigned manually; persistence after reboot still needs to be configured and tested. Docker Engine, images, Compose files, and application services are not yet implemented or validated. The architecture below describes planned behavior, not observed runtime results.
+> Debian 12.15 has been installed in VirtualBox, with working NAT networking, passwordless SSH access from the Ubuntu host, and verified essential host utilities (git, make, curl, ca-certificates, openssl). The persistent host-only configuration is in place, but verification after reboot remains pending. Docker Engine, images, Compose files, and application services are not yet implemented or validated. The architecture below describes planned behavior, not observed runtime results.
 >
 > The mandatory infrastructure must work independently of every bonus service.
 

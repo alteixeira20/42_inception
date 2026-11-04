@@ -85,38 +85,52 @@ The following observations describe the local Debian VM, not requirements for ot
 | Host-only IPv4 | Ubuntu `192.168.56.1/24`; Debian `192.168.56.10/24` | Working in current session |
 | SSH | OpenSSH, `ssh inception`, dedicated Ed25519 public key | Passwordless access tested |
 | Host-only IP after reboot | Persistent `enp0s8` configuration | **Not yet tested** |
+| Host utilities | `git`, `make`, `curl`, `ca-certificates`, `openssl` | **Installed and verified** |
 | Docker and application stack | Not installed or implemented | Pending |
 
 The NAT interface owns the default gateway (`10.0.2.2`). The host-only interface should have **no** gateway or DNS configuration. This prevents competing default routes.
 
-The guest uses Debian's `ifupdown`, with `/etc/network/interfaces` sourcing `/etc/network/interfaces.d/*`. The host-only IPv4 address was initially assigned through `ip addr add`, which **does not persist across reboots**. To make it persistent, create the following file **inside Debian**:
+The guest uses Debian's `ifupdown`, with `/etc/network/interfaces` sourcing `/etc/network/interfaces.d/*`. The host-only IPv4 address was initially assigned through `ip addr add`, which does not persist across reboots. The persistent configuration file `/etc/network/interfaces.d/enp0s8` is in place:
 
-~~~bash
-sudo tee /etc/network/interfaces.d/enp0s8 >/dev/null <<'EOF'
+~~~ini
 auto enp0s8
 iface enp0s8 inet static
     address 192.168.56.10
     netmask 255.255.255.0
-EOF
 ~~~
 
 Read it back and validate before rebooting:
 
 ~~~bash
 cat /etc/network/interfaces.d/enp0s8
-sudo ifquery enp0s8
+/sbin/ifquery enp0s8
 ip route
 ~~~
 
-After `sudo reboot`, reconnect from Ubuntu using `ssh inception`, then check `ip -br address`, `ip route`, and `systemctl is-active ssh`. Keep VirtualBox console access available as recovery if SSH is unreachable. **Do not mark the IP persistent until this reboot test passes.**
+> [!NOTE]
+> In this observed Debian 12 environment, `/sbin` and `/usr/sbin` are not in the non-root user `PATH` for non-interactive SSH commands. Invoke `ifquery` with its absolute path `/sbin/ifquery` or run it with administrative privileges.
+
+After an authorized `sudo reboot`, reconnect from Ubuntu using `ssh inception`, then check `ip -br address`, `ip route`, and `systemctl is-active ssh`. Keep VirtualBox console access available as recovery if SSH is unreachable. **Do not mark the IP persistent until this reboot test passes.**
 
 On Ubuntu, the SSH alias points to `192.168.56.10` and selects `~/.ssh/id_ed25519_inception`. Its private key stays **outside this repository**, and the public key was installed on the guest with `ssh-copy-id`. The dedicated key has no passphrase to support local, non-interactive tooling, so restrict host-account and key-file access. Passwordless SSH does **not** imply passwordless `sudo`.
 
 For essential syntax and diagnostics, see [Command Reference](docs/COMMAND_REFERENCE.md).
 
-### Required utilities
+### Required host utilities
 
-Install the basic administration tools:
+The essential administration and build utilities are installed and verified inside Debian:
+
+| Package | Installed version | Origin | Role in Inception stack |
+|---|---|---|---|
+| `git` | 2.39.5 (`1:2.39.5-0+deb12u3`) | Debian Bookworm main | Inspect repository state, branch tracking, clean commit hashes |
+| `make` | 4.3 (`4.3-4.1`) | Debian Bookworm main | Execute root `Makefile` targets to build, orchestrate, and clean containers |
+| `curl` | 7.88.1 (`7.88.1-10+deb12u15`) | Debian Bookworm main | Command-line HTTP/HTTPS health checks, status verification, header inspection |
+| `ca-certificates` | `20250419~deb12u2` | Base installation | System trust store for authenticating remote TLS certificates during downloads |
+| `openssl` | 3.0.22 (`3.0.22-1~deb12u2`) | Base installation | Generate self-signed TLS certificates for NGINX/FTPS and inspect cipher suites |
+
+In this observed Debian 12 environment, `ca-certificates` and `openssl` were already present from the initial installation. Packages `git`, `make`, and `curl` (along with dependencies `libcurl4`, `git-man`, `liberror-perl`, and `patch`) were installed from official Debian repositories.
+
+Installation command inside Debian:
 
 ```bash
 sudo apt update
@@ -128,7 +142,49 @@ sudo apt install -y \
     openssl
 ```
 
-Install Docker Engine and its Compose plugin using the official Debian installation instructions.
+Verification command:
+
+```bash
+dpkg-query -W git make curl ca-certificates openssl
+```
+
+Operational tests verified that:
+- `git --version` reports `git version 2.39.5`.
+- `make --version` reports `GNU Make 4.3`.
+- `curl --version` reports `curl 7.88.1` with OpenSSL 3.0.22 and HTTP/2 support.
+- `openssl version` reports `OpenSSL 3.0.22`.
+- `curl -sI https://www.debian.org` successfully negotiates TLS and returns HTTP/2 200 without insecure flags.
+
+#### Resource measurements
+
+| Resource | Before package installation | After package installation | Observed delta |
+|---|---|---|---|
+| Root partition (`/dev/sda1`) | 1.7 GB used / 16 GB free (10%) | 1.8 GB used / 16 GB free (10%) | ~100 MB used (packages and cache) |
+| System RAM (`free -h`) | 231 MiB used / 2.7 GiB available | 243 MiB used / 2.7 GiB available | +12 MiB transient cache |
+
+#### Sudo authentication boundary
+
+The `paalexan` user belongs to the `sudo` group, but `sudo` requires password authentication. In accordance with safety rules:
+- No passwordless sudo configuration is permitted.
+- Passwords are never passed to automated tools or stored in configuration files.
+- Package operations requiring elevated privileges are authorized interactively from the user's secure terminal.
+
+### Development workflow assessment
+
+Three development architectures were evaluated for coordinating the Ubuntu host and Debian VM:
+
+1. **Clone the repository inside Debian and develop through SSH:**
+   - *Considerations:* While secure authentication alternatives such as SSH agent forwarding or read-only tokens exist without storing long-term private keys in the VM, running all Git operations inside Debian separates version control from host-based tools and duplicates repository storage on the guest.
+2. **Maintain source files on Ubuntu and synchronize to Debian (Recommended):**
+   - *Advantages:* Ubuntu remains the single source of truth for Git history, branches, commits, and PRs. No GitHub credentials or SSH private keys reside in Debian. Coding agents and development tools retain native filesystem performance and direct tool execution on Ubuntu. Debian remains a clean, disposable container execution and validation target. Build files can be transferred cleanly via `rsync` or SSH.
+3. **Remote-development workspace inside Debian (e.g., VS Code Remote Server / SSHFS):**
+   - *Considerations:* Running remote server daemons inside Debian consumes memory and disk resources on the minimal VM. Network filesystems like SSHFS can introduce caching latency and file permission mapping discrepancies with container volumes.
+
+This assessment recommends maintaining source files on Ubuntu and deploying to Debian as a practical development pattern, rather than a subject requirement.
+
+### Next milestone: Docker installation
+
+Docker Engine and its Compose plugin are **not yet installed**. The Inception subject v5.4 requires Docker Compose and compliant custom container images, but does not specify the method for installing Docker Engine on the host VM. For stability and current upstream packages, we intend to use Docker's official APT repository for Debian.
 
 **Reference:** [Install Docker Engine on Debian](https://docs.docker.com/engine/install/debian/)
 

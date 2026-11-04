@@ -29,6 +29,7 @@ Common flags: `-a` usually means all, `-d` detached for Compose, `-f` selects a 
 | Check default gateway | `ip route` |
 | Check available disk | `df -h` |
 | Verify SSH service | `systemctl is-active ssh` |
+| Verify installed utilities | `dpkg-query -W git make curl ca-certificates openssl` |
 | Check branch and changes | `git status -sb` |
 | Preview the default Make target | `make -n` (after the Makefile exists) |
 | Build and start mandatory services | `make` (planned default target) |
@@ -59,13 +60,17 @@ ip route                           # Routing table and default gateway
 ip route get 1.1.1.1               # Interface selected for outbound traffic
 cat /etc/network/interfaces        # Main ifupdown configuration
 ls -la /etc/network/interfaces.d/  # Additional interface files
-sudo ifquery enp0s8                # Parse interface settings (ifupdown)
+/sbin/ifquery enp0s8               # Parse interface settings (explicit /sbin path)
 systemctl is-enabled ssh           # SSH auto-start state
 systemctl is-active ssh            # SSH running state
 systemctl status ssh --no-pager    # Details, including recent status
 journalctl -u ssh -n 50 --no-pager  # Recent SSH logs
 df -h                              # Filesystem capacity
 free -h                            # RAM and swap
+dpkg-query -W git make curl ca-certificates openssl # Installed versions of host tools
+apt-cache policy <package>         # Available package versions and source repos
+apt-get --simulate install <package> # Dry-run package transaction
+curl -sI https://deb.debian.org | head -n 5 # Outbound HTTPS connectivity and DNS test
 sudo apt update                    # Refresh package indexes
 sudo apt install <package>         # Install one package
 ~~~
