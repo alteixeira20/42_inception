@@ -7,7 +7,7 @@
 >
 > The checklists are acceptance criteria, not evidence that the infrastructure has already passed. Record actual results after implementation.
 >
-> **The mandatory infrastructure must pass every applicable requirement before bonus evaluation.**
+> **The mandatory infrastructure must pass every applicable requirement before bonus services are considered complete.**
 
 ## Overview
 
@@ -37,7 +37,7 @@ Clean Rebuild and Defense
 | 4. Bonus validation | Verify each optional service independently and together |
 | 5. Final acceptance | Rebuild from source and demonstrate the complete infrastructure |
 
-### Evaluation rules
+### Validation practices
 
 - Perform normal checks without deleting existing data.
 - Use temporary test content where possible.
@@ -45,6 +45,27 @@ Clean Rebuild and Defense
 - Investigate discrepancies before marking a requirement as passed.
 - Never treat a running container as sufficient proof of application correctness.
 - Repeat relevant checks after significant implementation changes.
+
+### Subject-focused acceptance priorities
+
+These checks follow the Inception v5.4 subject. They are **planned acceptance tests**, not statements that the infrastructure has already passed.
+
+| Requirement | Observable acceptance check |
+|---|---|
+| Repository structure | Root `Makefile`, `README.md`, `USER_DOC.md`, `DEV_DOC.md`; all application configuration in `srcs/` |
+| Make and Compose | A plain `make` builds and starts the mandatory application through Docker Compose |
+| Custom images | One Dockerfile per service; image repository names match service names; permitted Debian/Alpine base; no `latest` or prebuilt application images |
+| Process model | Main service stays in foreground; no artificial shell loops, background daemons, or fake keep-alive commands |
+| Network restrictions | Explicit Docker networks; no host networking or legacy links; only NGINX publishes the mandatory website port 443 |
+| Secrets | Mandatory `.env`, environment variables, and no committed passwords or keys |
+| TLS | Only TLS 1.2 and 1.3 accepted; HTTP port 80 unavailable |
+| WordPress | Fully initialized, two accounts, administrator name without `admin`, browser edit and non-admin comment work |
+| MariaDB | Nonempty database, functional credentials, no published database port |
+| Volumes | Two Docker named volumes; actual mountpoints are under `/home/paalexan/data/` |
+| Repeatability | Fresh startup without preexisting images/volumes succeeds; a separate persistence test survives reboot |
+| Optional services | All five built independently; mandatory stack works when bonuses are disabled |
+
+During development, mark each result only after running the check on the current code revision.
 
 ## 1. Prepare the validation environment
 
@@ -391,15 +412,14 @@ Expected result: NGINX reports a valid configuration.
 
 Verify through the browser:
 
-1. The homepage loads correctly.
-2. `/wp-admin/` is accessible.
-3. The administrator can authenticate.
-4. WordPress can create a post.
-5. WordPress can upload a media file.
-6. The created post is publicly accessible.
-7. The uploaded media file remains accessible.
+1. The homepage loads without showing the WordPress installation wizard.
+2. `/wp-admin/` is accessible over HTTPS.
+3. The administrator logs in, edits an existing page, and the public page reflects the change.
+4. The second WordPress account logs in and submits a comment (approve it if moderation requires approval).
+5. WordPress can create a post and upload a media file.
+6. The post, comment, and uploaded media are visible at their expected URLs.
 
-Record the test post's title and URL for subsequent persistence checks.
+Record the edited page, post URL, comment, and media URL. After reboot, verify the same content remains present. These browser actions are required even when WP-CLI reports correct account initialization.
 
 ### WordPress accounts
 
@@ -447,6 +467,9 @@ Expected result:
 - [ ] Required second account exists.
 - [ ] Administrator username follows the subject restriction.
 - [ ] Posts and media uploads work.
+- [ ] An administrator page edit is publicly visible.
+- [ ] The second account can submit a comment that appears after moderation, if applicable.
+- [ ] The WordPress installation wizard is not shown after startup.
 - [ ] PHP-FPM serves WordPress.
 - [ ] WordPress does not run NGINX.
 - [ ] WordPress does not expose PHP-FPM externally.
@@ -981,7 +1004,11 @@ The Redis object-cache integration must be disabled or provide a verified fallba
 
 ## 13. Clean rebuild verification
 
-A clean rebuild is the final reproducibility test.
+A clean rebuild is the final reproducibility test. **This is different from persistence testing**: clean bootstrapping begins without application volumes, whereas persistence checks preserve them and require prior content to remain intact.
+
+The first-run procedure should use the root `make` default target to build and start the mandatory services, not require manual creation of databases, containers, or WordPress users. Validate a fully initialized website with no setup wizard.
+
+An empty-state test is appropriate only on a fresh, isolated, or backed-up VM. Do **not** paste a global Docker removal command into a workstation that hosts unrelated projects. Never use destructive cleanup during a normal application restart.
 
 > [!WARNING]
 > Do not destroy the existing working VM or its volumes to perform this test.
@@ -1091,6 +1118,20 @@ Be prepared to:
 
 The subject indicates that a small modification may be requested during peer evaluation. Practice making focused changes and validating the resulting behavior.
 
+### Controlled configuration change and rollback
+
+Verify that a small configuration change can be made without damaging persistent data.
+
+1. Choose a service configuration value that can safely be changed in the development environment.
+2. Record the original value, selected source file, and expected behavior.
+3. Change one value in its source-controlled configuration (not inside a running container).
+4. Rebuild/recreate the affected service using the Makefile or documented Compose command.
+5. Prove the new behavior is active using a direct request or service-specific check.
+6. Restore the original value, rebuild/recreate, and repeat the baseline check.
+7. Verify that both named volumes still exist and previously created WordPress content is unchanged.
+
+If testing port changes, restore the required NGINX port **443** afterward. The final mandatory deployment must never expose port 80 or unrelated published application ports. Record the commands and the result only after the change is exercised.
+
 ## 16. Validation record
 
 Use this template after implementing and testing the infrastructure.
@@ -1098,9 +1139,12 @@ Use this template after implementing and testing the infrastructure.
 | Area | Status | Evidence |
 |---|---|---|
 | Repository and Dockerfiles | Not tested | |
+| VM network persistence after reboot | Not tested | |
+| Default Make target and fresh WordPress initialization | Not tested | |
 | Mandatory Compose configuration | Not tested | |
 | NGINX and TLS | Not tested | |
 | WordPress and PHP-FPM | Not tested | |
+| Browser page edit and second-user comment | Not tested | |
 | MariaDB | Not tested | |
 | Networks and port isolation | Not tested | |
 | Named-volume persistence | Not tested | |
@@ -1113,6 +1157,7 @@ Use this template after implementing and testing the infrastructure.
 | Monit | Not tested | |
 | Mandatory-only isolation | Not tested | |
 | Clean rebuild | Not tested | |
+| Controlled configuration change and rollback | Not tested | |
 
 For each test, record:
 

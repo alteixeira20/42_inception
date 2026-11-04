@@ -58,7 +58,7 @@ NGINX is the only externally accessible HTTP(S) service. FTPS requires additiona
 | Local domain | `paalexan.42.fr` |
 | Persistent storage | `/home/paalexan/data` |
 
-A suggested initial VM allocation is 2 virtual CPUs, 4 GB RAM, and 30 GB disk space. Actual resource requirements must be checked with the completed stack.
+The current local VM uses 2 virtual CPUs, 3 GB RAM, and a 20 GB dynamically allocated virtual disk. These are development choices, not subject-mandated limits. Check actual resource use when the stack is built and increase capacity if needed.
 
 The VM must provide:
 
@@ -69,6 +69,50 @@ The VM must provide:
 
 > [!NOTE]
 > VirtualBox is the selected development hypervisor, not an application dependency. The project must also run on another compatible Linux VM when rebuilt from source.
+
+### Current local VirtualBox setup
+
+The following observations describe the local Debian VM, not requirements for other machines:
+
+| Property | Value | Status |
+|---|---|---|
+| VirtualBox VM name | `42_inception` | Created |
+| Guest OS | Debian 12.15 (Bookworm), minimal, no desktop | Installed |
+| Debian hostname and user | `inception`, `paalexan` | Working |
+| vCPUs, RAM, virtual disk | 2, 3 GB, 20 GB dynamically allocated | Configured |
+| Adapter 1 | NAT, guest `enp0s3`, DHCP (`10.0.2.15/24` observed) | Working |
+| Adapter 2 | Host-only `vboxnet0`, guest `enp0s8` | Working |
+| Host-only IPv4 | Ubuntu `192.168.56.1/24`; Debian `192.168.56.10/24` | Working in current session |
+| SSH | OpenSSH, `ssh inception`, dedicated Ed25519 public key | Passwordless access tested |
+| Host-only IP after reboot | Persistent `enp0s8` configuration | **Not yet tested** |
+| Docker and application stack | Not installed or implemented | Pending |
+
+The NAT interface owns the default gateway (`10.0.2.2`). The host-only interface should have **no** gateway or DNS configuration. This prevents competing default routes.
+
+The guest uses Debian's `ifupdown`, with `/etc/network/interfaces` sourcing `/etc/network/interfaces.d/*`. The host-only IPv4 address was initially assigned through `ip addr add`, which **does not persist across reboots**. To make it persistent, create the following file **inside Debian**:
+
+~~~bash
+sudo tee /etc/network/interfaces.d/enp0s8 >/dev/null <<'EOF'
+auto enp0s8
+iface enp0s8 inet static
+    address 192.168.56.10
+    netmask 255.255.255.0
+EOF
+~~~
+
+Read it back and validate before rebooting:
+
+~~~bash
+cat /etc/network/interfaces.d/enp0s8
+sudo ifquery enp0s8
+ip route
+~~~
+
+After `sudo reboot`, reconnect from Ubuntu using `ssh inception`, then check `ip -br address`, `ip route`, and `systemctl is-active ssh`. Keep VirtualBox console access available as recovery if SSH is unreachable. **Do not mark the IP persistent until this reboot test passes.**
+
+On Ubuntu, the SSH alias points to `192.168.56.10` and selects `~/.ssh/id_ed25519_inception`. Its private key stays **outside this repository**, and the public key was installed on the guest with `ssh-copy-id`. The dedicated key has no passphrase to support local, non-interactive tooling, so restrict host-account and key-file access. Passwordless SSH does **not** imply passwordless `sudo`.
+
+For essential syntax and diagnostics, see [Command Reference](docs/COMMAND_REFERENCE.md).
 
 ### Required utilities
 
