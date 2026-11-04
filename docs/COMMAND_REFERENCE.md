@@ -13,8 +13,9 @@
 | `...` | More arguments may follow | `command arg1 ...` |
 | `# comment` | Explanation in a shell snippet, not a required argument | `# read-only` |
 | `sudo` | Run with administrator privileges | `sudo systemctl status ssh` |
-| `|` | Send output from one command into another | `docker ps | grep nginx` |
 | `&&` | Run the next command only if the previous one succeeds | `cd project && git status` |
+
+A pipe (`|`) sends the output of one command into another, for example `docker ps | grep nginx`.
 
 Common flags: `-a` usually means all, `-d` detached for Compose, `-f` selects a file for Compose, `-it` enables an interactive terminal for Docker, `-n` means line numbers for grep, `-r` recursive for grep, `--build` builds images before starting, and `--tail=N` limits log lines. Flags depend on the command: always inspect `<command> --help` when unsure.
 
@@ -29,7 +30,7 @@ Common flags: `-a` usually means all, `-d` detached for Compose, `-f` selects a 
 | Check available disk | `df -h` |
 | Verify SSH service | `systemctl is-active ssh` |
 | Check branch and changes | `git status -sb` |
-| Show the project's Make targets | `make help` (once implemented) |
+| Preview the default Make target | `make -n` (after the Makefile exists) |
 | Build and start mandatory services | `make` (planned default target) |
 | List running containers | `docker ps` |
 | View container logs | `docker logs --tail=100 <container>` |
@@ -155,7 +156,7 @@ dc down                                # Stop/remove project containers and netw
 dc --profile bonus --profile adminer config --services
 ~~~
 
-The helper lasts only for the current shell session. Check `DEV_DOC.md` for current Make target definitions, and verify targets actually exist with `make help` or `make -n <target>`. **Do not assume any of these commands work before the stack is implemented.**
+The helper lasts only for the current shell session. Check `DEV_DOC.md` for current Make target definitions, and preview commands with `make -n <target>`. **Do not assume any of these commands work before the stack is implemented.**
 
 The root `Makefile` must build and set up the application through Docker Compose. The default `make` target should start the mandatory stack and not require bonus profiles.
 
@@ -164,8 +165,8 @@ The root `Makefile` must build and set up the application through Docker Compose
 ~~~bash
 dc exec wordpress php -v
 dc exec wordpress wp --info              # Only if WP-CLI is installed
-dc exec -u www-data wordpress wp user list --fields=ID,user_login,roles --format=table
-dc exec -it mariadb mariadb -u <db_user> -p
+dc exec -u www-data wordpress wp user list --path=/var/www/html --fields=ID,user_login,roles --format=table
+dc exec mariadb mariadb -u <db_user> -p
 ~~~
 
 The `wp` executable, runtime account, working directory, and database client must match the actual Dockerfiles. If WP-CLI cannot find WordPress, specify its configured `--path`. The database `-p` flag prompts for a password instead of placing it in the shell history. Verify page editing and comment creation in the browser, not solely via CLI.
