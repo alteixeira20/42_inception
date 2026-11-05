@@ -17,6 +17,12 @@ services:
     environment:
       MYSQL_DATABASE: ${MYSQL_DATABASE}
       MYSQL_USER: ${MYSQL_USER}
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/docker-healthcheck.sh"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 15s
 
   wordpress:
     image: wordpress:inception
@@ -29,6 +35,8 @@ services:
       - data_net
     volumes:
       - wordpress_data:/var/www/html
+    tmpfs:
+      - /run/secrets/runtime:rw,noexec,nosuid,nodev,size=16m,mode=0700,uid=33,gid=33
     secrets:
       - db_password
       - wp_admin_password
@@ -37,11 +45,18 @@ services:
       DOMAIN_NAME: ${DOMAIN_NAME}
       WP_TITLE: ${WP_TITLE}
       WP_ADMIN_USER: ${WP_ADMIN_USER}
+      WP_ADMIN_EMAIL: ${WP_ADMIN_EMAIL}
       WP_USER: ${WP_USER}
+      WP_USER_EMAIL: ${WP_USER_EMAIL}
+      WP_USER_ROLE: subscriber
       MYSQL_DATABASE: ${MYSQL_DATABASE}
       MYSQL_USER: ${MYSQL_USER}
+      MYSQL_HOST: mariadb:3306
+      WORDPRESS_RUNTIME_SECRET_DIR: /run/secrets/runtime
+      REQUIRE_TMPFS: "1"
     depends_on:
-      - mariadb
+      mariadb:
+        condition: service_healthy
 
   nginx:
     image: nginx:inception
