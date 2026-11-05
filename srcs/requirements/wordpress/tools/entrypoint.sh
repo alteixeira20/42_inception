@@ -365,6 +365,48 @@ if [[ "$(basename "$1")" == "php-fpm"* ]]; then
         fi
     fi
 
+    # Redis object cache initialization (bonus).
+    # Existing WordPress content and credentials are preserved.
+    if [[ "${REDIS_CACHE_ENABLED:-0}" == "1" ]]; then
+        redis_host="${REDIS_HOST:-redis}"
+        log_info "Configuring Redis object caching..."
+
+        wp config set WP_REDIS_HOST "$redis_host" \
+            --type=constant --path="$WP_PATH" --allow-root >/dev/null
+
+        wp config set WP_REDIS_PORT 6379 \
+            --raw --type=constant --path="$WP_PATH" --allow-root >/dev/null
+
+        if ! wp plugin is-installed redis-cache \
+            --path="$WP_PATH" --allow-root; then
+            log_error "Redis Object Cache plugin is missing from the staged WordPress installation."
+            exit 1
+        fi
+
+        wp plugin activate redis-cache \
+            --path="$WP_PATH" --allow-root >/dev/null
+
+        # Redis availability is checked before enabling the cache drop-in.
+        if php -r '
+            $redis = new Redis();
+            try {
+                $redis->connect(getenv("REDIS_HOST") ?: "redis", 6379, 2);
+                exit($redis->ping() ? 0 : 1);
+            } catch (Throwable $e) {
+                exit(1);
+            }
+        '; then
+            if [[ ! -e "$WP_PATH/wp-content/object-cache.php" ]]; then
+                wp redis enable --path="$WP_PATH" --allow-root
+                log_info "Redis object-cache drop-in enabled."
+            else
+                log_info "Object-cache drop-in already exists; preserving it."
+            fi
+        else
+            log_warn "Redis unavailable; WordPress will start without enabling a new cache drop-in."
+        fi
+    fi
+
     log_info "WordPress initialization complete. Handing over to PHP-FPM..."
 fi
 

@@ -31,6 +31,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     php8.2-zip \
     php8.2-bcmath \
     php8.2-imagick \
+    php8.2-redis \
+    unzip \
     && rm -rf /var/lib/apt/lists/*
 
 # Download and verify WordPress core, extract to staging directory
@@ -39,6 +41,15 @@ RUN mkdir -p /usr/src/wordpress /var/www/html /run/php /run/secrets/runtime \
     && echo "${WORDPRESS_SHA256}  /tmp/wordpress.tar.gz" | sha256sum -c - \
     && tar -xzf /tmp/wordpress.tar.gz -C /usr/src/ \
     && rm -f /tmp/wordpress.tar.gz
+
+# Stage verified Redis Object Cache plugin in the image.
+# The WordPress entrypoint copies staged files into the named volume.
+RUN curl -fsSL -o /tmp/redis-cache.zip \
+        "https://downloads.wordpress.org/plugin/redis-cache.3.0.0.zip" \
+    && echo "7a03342d3defbe94cac8d0470b42dc1a1c34331b19c47205df20ceccd3c8f54a  /tmp/redis-cache.zip" | sha256sum -c - \
+    && mkdir -p /usr/src/wordpress/wp-content/plugins \
+    && unzip -q /tmp/redis-cache.zip -d /usr/src/wordpress/wp-content/plugins \
+    && rm -f /tmp/redis-cache.zip
 
 # Download and verify WP-CLI phar
 RUN curl -fsSL -o /usr/local/bin/wp "https://github.com/wp-cli/wp-cli/releases/download/v${WP_CLI_VERSION}/wp-cli-${WP_CLI_VERSION}.phar" \

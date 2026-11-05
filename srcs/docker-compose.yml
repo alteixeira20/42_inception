@@ -24,6 +24,21 @@ services:
       retries: 10
       start_period: 15s
 
+  redis:
+    image: redis:inception
+    build:
+      context: ./requirements/bonus/redis
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    networks:
+      - cache_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
   wordpress:
     image: wordpress:inception
     build:
@@ -33,6 +48,7 @@ services:
     networks:
       - app_net
       - data_net
+      - cache_net
     volumes:
       - wordpress_data:/var/www/html
     tmpfs:
@@ -54,6 +70,8 @@ services:
       MYSQL_HOST: mariadb:3306
       WORDPRESS_RUNTIME_SECRET_DIR: /run/secrets/runtime
       REQUIRE_TMPFS: "1"
+      REDIS_CACHE_ENABLED: "1"
+      REDIS_HOST: redis
     depends_on:
       mariadb:
         condition: service_healthy
@@ -80,6 +98,9 @@ networks:
   app_net:
     driver: bridge
   data_net:
+    driver: bridge
+    internal: true
+  cache_net:
     driver: bridge
     internal: true
 
