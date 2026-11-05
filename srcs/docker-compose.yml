@@ -95,6 +95,24 @@ services:
     networks:
       - app_net
 
+  ftp:
+    image: ftp:inception
+    build:
+      context: ./requirements/bonus/ftp
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "192.168.56.10:21:21"
+      - "192.168.56.10:21100-21109:21100-21109"
+    networks:
+      - app_net
+    volumes:
+      - wordpress_data:/srv/wordpress
+    secrets:
+      - ftp_password
+      - tls_cert
+      - tls_key
+
   nginx:
     image: nginx:inception
     build:
@@ -128,6 +146,8 @@ volumes:
   wordpress_data:
 
 secrets:
+  ftp_password:
+    file: ../secrets/ftp_password.txt
   db_root_password:
     file: ../secrets/db_root_password.txt
   db_password:
