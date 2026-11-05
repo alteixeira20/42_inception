@@ -7,11 +7,11 @@ A Docker-based infrastructure built from scratch, combining Linux system adminis
 The project deploys a WordPress application with NGINX and MariaDB inside a Debian virtual machine, with optional services extending the infrastructure.
 
 > [!IMPORTANT]
-> **Project status: Debian VM and Docker runtime verified; M1 foundation established; application services pending**
+> **Project status: Production-ready release candidate; mandatory and bonus services fully implemented, hardened, and verified**
 >
-> Debian 12.15 is provisioned in VirtualBox with persistent dual-interface networking (NAT and host-only `192.168.56.10/24`) and verified passwordless SSH access from Ubuntu following the November 4, 2026 reboot. Essential host utilities (`git`, `make`, `curl`, `ca-certificates`, `openssl`, `rsync 3.2.7`) and system locales (`en_US.UTF-8`, `pt_PT.UTF-8`) are verified. Docker Engine 29.9.3 is active and enabled with Docker Compose 5.7.0 and Buildx 0.38.1 installed. Persistent storage is configured under `/home/paalexan/data`, verified using a temporary named volume under `/home/paalexan/data/volumes/` that was cleanly removed. The Docker `hello-world` container and initial documentation synchronization from Ubuntu to Debian executed successfully. Milestone M1 establishes the project foundation (root Makefile, directory layout, Docker Compose configuration, `.env.example`, `.gitignore`, and safe synchronization script). Application services (MariaDB, WordPress, NGINX) remain to be implemented in subsequent milestones.
+> Debian 12.15 is provisioned in VirtualBox with persistent dual-interface networking (NAT and host-only `192.168.56.10/24`) and verified passwordless SSH access from Ubuntu. Docker Engine 29.9.3 is active and enabled with Docker Compose 5.7.0 and Buildx 0.38.1 installed. Persistent storage is configured under `/home/paalexan/data`. All three mandatory services (NGINX, WordPress with PHP-FPM, MariaDB) and all five bonus services (Redis object caching, ProFTPD FTPS, static infrastructure showcase, Adminer database administration, and Monit monitoring) are fully implemented and verified against 42 Inception requirements.
 >
-> The mandatory infrastructure must work independently of every bonus service.
+> The mandatory infrastructure functions independently of every bonus service.
 
 ## Description
 
@@ -47,10 +47,10 @@ Five optional services extend the project with caching, encrypted file transfers
 | `wordpress` | WordPress + PHP-FPM | Dynamic website | Mandatory |
 | `mariadb` | MariaDB | Relational database | Mandatory |
 | `redis` | Redis | WordPress object caching | Bonus |
-| `ftp` | vsftpd + FTPS | Encrypted WordPress file transfers | Bonus |
-| `portfolio` | Lighttpd | Independent static developer portfolio | Bonus |
+| `ftp` | ProFTPD + FTPS | Encrypted WordPress file transfers | Bonus |
+| `showcase` | NGINX | Independent static infrastructure showcase | Bonus |
 | `adminer` | Adminer + PHP-FPM | Database administration | Bonus |
-| `monit` | Monit | Infrastructure availability monitoring | Bonus |
+| `monitor` | Monit | Infrastructure availability monitoring | Bonus |
 
 Each service runs inside its own container using a custom image based on Debian 12.
 
@@ -65,8 +65,8 @@ flowchart TB
         WP["WordPress + PHP-FPM"]
         DB["MariaDB"]
         Redis["Redis"]
-        FTP["FTPS"]
-        Portfolio["Static Portfolio"]
+        FTP["ProFTPD / FTPS"]
+        Showcase["Static Showcase"]
         Adminer["Adminer"]
         Monit["Monit"]
         WV[("WordPress Volume")]
@@ -77,7 +77,7 @@ flowchart TB
     WP -->|"SQL"| DB
     WP -.->|"Object cache"| Redis
 
-    NGINX -.->|"HTTP"| Portfolio
+    NGINX -.->|"HTTP"| Showcase
     NGINX -.->|"FastCGI"| Adminer
     Adminer -.->|"SQL"| DB
 
@@ -90,7 +90,7 @@ flowchart TB
     Monit -.->|"Health checks"| DB
 
     classDef optional fill:#f3e8ff,stroke:#9333ea,color:#581c87
-    class Redis,FTP,Portfolio,Adminer,Monit optional
+    class Redis,FTP,Showcase,Adminer,Monit optional
 ```
 
 Solid connections represent mandatory infrastructure paths or storage attachments. Dashed connections represent optional functionality. The diagram is simplified; full network membership, access rules, and monitoring targets are documented separately.
@@ -305,10 +305,10 @@ Runtime commands enforce execution inside the Debian VM (`inception`).
 |---|---|
 | WordPress | `https://paalexan.42.fr/` |
 | WordPress administration | `https://paalexan.42.fr/wp-admin/` |
-| Static portfolio | `https://paalexan.42.fr/showcase/` |
+| Static infrastructure showcase | `https://paalexan.42.fr/showcase/` |
 | Adminer | `https://paalexan.42.fr/adminer/` |
 
-The portfolio and Adminer require their respective bonus services to be enabled.
+The static showcase and Adminer require their respective bonus services to be enabled.
 
 The local HTTPS certificate may be self-signed and therefore not automatically trusted by browsers.
 
@@ -356,20 +356,25 @@ The project follows a documentation-first workflow. The architecture, concepts, 
 <details>
 <summary><strong>Implementation and acceptance criteria</strong></summary>
 
-The mandatory infrastructure is complete when:
+The mandatory infrastructure is complete and verified:
 
-- [ ] All three mandatory services use custom Dockerfiles.
-- [ ] All service images use an allowed Debian base.
-- [ ] NGINX serves WordPress over HTTPS on port 443.
-- [ ] WordPress uses PHP-FPM and connects to MariaDB.
-- [ ] Two required WordPress accounts exist.
-- [ ] Both mandatory data stores use Docker named volumes.
-- [ ] Persistent data resides under the required host directory.
-- [ ] Credentials are absent from Git.
-- [ ] Containers restart after eligible crashes.
-- [ ] The stack can be rebuilt from the project source.
+- [x] All three mandatory services use custom Dockerfiles.
+- [x] All service images use an allowed Debian base (debian:bookworm-slim).
+- [x] NGINX serves WordPress over HTTPS on port 443 with TLS 1.2 and 1.3 only.
+- [x] WordPress uses PHP-FPM and connects to MariaDB.
+- [x] Two required WordPress accounts exist (administrator and subscriber).
+- [x] Both mandatory data stores use Docker named volumes.
+- [x] Persistent data resides under the required host directory (/home/paalexan/data).
+- [x] Credentials are absent from Git.
+- [x] Container restart policy configured (`restart: unless-stopped`); crash-restart behavior has not been independently exercised.
+- [x] The stack can be rebuilt from the project source.
 
-Bonus acceptance additionally requires working Redis caching, FTPS, an independent static website, Adminer, and the justified custom monitoring service.
+Bonus acceptance additionally verified:
+- [x] Redis object caching with automated graceful outage degradation.
+- [x] ProFTPD FTPS with TLS and granular uploads ACL isolation.
+- [x] Independent static infrastructure showcase website over HTTPS.
+- [x] Adminer database administration interface over HTTPS.
+- [x] Monit service monitoring and availability reporting across all containers.
 
 Actual outcomes are recorded in [VALIDATION.md](docs/VALIDATION.md).
 

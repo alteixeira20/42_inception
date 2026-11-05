@@ -25,9 +25,12 @@ RUN apt-get update && \
 RUN mkdir -p /var/www/html && \
     chown -R www-data:www-data /var/www/html
 
-# Copy custom NGINX configuration files
+# Copy custom NGINX configuration files and error page
 COPY conf/nginx.conf /etc/nginx/nginx.conf
 COPY conf/default.conf /etc/nginx/conf.d/default.conf
+RUN mkdir -p /usr/share/nginx/html
+COPY conf/50x.html /usr/share/nginx/html/50x.html
+RUN chmod 644 /usr/share/nginx/html/50x.html
 
 # Copy and configure entrypoint script
 COPY tools/entrypoint.sh /usr/local/bin/entrypoint.sh

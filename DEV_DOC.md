@@ -21,10 +21,10 @@ It contains three mandatory services and five optional bonus services.
 | `wordpress` | WordPress + PHP-FPM | Mandatory |
 | `mariadb` | MariaDB | Mandatory |
 | `redis` | Redis | Bonus |
-| `ftp` | vsftpd + FTPS | Bonus |
-| `portfolio` | Lighttpd | Bonus |
-| `adminer` | Adminer + PHP-FPM | On demand |
-| `monit` | Monit | Bonus |
+| `ftp` | ProFTPD + FTPS | Bonus |
+| `showcase` | NGINX | Bonus |
+| `adminer` | Adminer + PHP-FPM | Bonus |
+| `monitor` | Monit | Bonus |
 
 The mandatory application is available at:
 
@@ -268,9 +268,9 @@ inception/
         └── bonus/
             ├── redis/
             ├── ftp/
-            ├── portfolio/
+            ├── showcase/
             ├── adminer/
-            └── monit/
+            └── monitor/
 ```
 
 The repository includes Dockerfiles, service configuration, and initialization scripts.
@@ -575,7 +575,7 @@ make adminer
 Adminer is intended to run only when explicitly enabled.
 
 > [!IMPORTANT]
-> Starting the mandatory stack must not require Redis, FTP, Adminer, Monit, or the portfolio.
+> Starting the mandatory stack must not require Redis, FTP, Adminer, Monit, or the showcase.
 >
 > Disabled bonus containers must not prevent NGINX or WordPress from starting.
 
@@ -759,7 +759,7 @@ These addresses are used inside the appropriate Docker networks.
 | MariaDB | Internal TCP 3306 |
 | Redis | Internal TCP 6379 |
 | FTPS | Control port 21 and configured passive range |
-| Portfolio | Internal HTTP |
+| Showcase | Internal HTTP |
 | Adminer | Internal FastCGI |
 | Monit | Internal monitoring access |
 
@@ -1045,7 +1045,7 @@ Do not overwrite an initialized application's secret files without planning the 
 | Content disappears | Named-volume mounts and initialization logic |
 | Redis breaks WordPress | Object-cache integration and fallback |
 | FTPS transfers fail | Passive-mode address, ports, NAT |
-| Portfolio files fail | `/showcase/` routing and asset paths |
+| Showcase files fail | `/showcase/` routing and asset paths |
 | Adminer unavailable | Profile activation and FastCGI configuration |
 | Monit reports false failures | Active profiles and monitoring checks |
 
@@ -1122,17 +1122,17 @@ No previously built images, container filesystems, or existing database volumes 
 
 ### Acceptance criteria
 
-- [ ] The mandatory infrastructure builds from source.
-- [ ] Docker Compose validates without errors.
-- [ ] All three mandatory containers start.
-- [ ] WordPress is accessible over HTTPS.
-- [ ] Both required WordPress users exist.
-- [ ] MariaDB and WordPress use persistent named volumes.
-- [ ] The named-volume data resides under the required host directory.
-- [ ] No sensitive credentials are committed.
-- [ ] All five bonus services can be enabled.
-- [ ] Disabling bonuses does not disrupt mandatory operation.
-- [ ] The complete stack passes [VALIDATION.md](docs/VALIDATION.md).
+- [x] The mandatory infrastructure builds from source.
+- [x] Docker Compose validates without errors.
+- [x] All three mandatory containers start.
+- [x] WordPress is accessible over HTTPS.
+- [x] Both required WordPress users exist.
+- [x] MariaDB and WordPress use persistent named volumes.
+- [x] The named-volume data resides under the required host directory (/home/paalexan/data).
+- [x] No sensitive credentials are committed.
+- [x] All five bonus services can be enabled.
+- [ ] Disabling every bonus independently does not disrupt mandatory operation (not exhaustively tested).
+- [ ] The complete [VALIDATION.md](docs/VALIDATION.md) checklist has been executed (remaining manual checks pending).
 
 ## References
 

@@ -39,6 +39,7 @@ REQUIRED_FILES=(
     "${NGINX_DIR}/.dockerignore"
     "${NGINX_DIR}/conf/nginx.conf"
     "${NGINX_DIR}/conf/default.conf"
+    "${NGINX_DIR}/conf/50x.html"
     "${NGINX_DIR}/tools/entrypoint.sh"
 )
 

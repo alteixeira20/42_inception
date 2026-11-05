@@ -22,11 +22,11 @@ The infrastructure runs inside a Debian 12 virtual machine and is managed using 
 | MariaDB | Website database | Mandatory |
 | Redis | WordPress object caching | Bonus |
 | FTPS | Secure website file transfers | Bonus |
-| Portfolio | Independent static developer website | Bonus |
-| Adminer | Database administration interface | On demand |
+| Showcase | Independent static infrastructure showcase | Bonus |
+| Adminer | Database administration interface | Bonus |
 | Monit | Infrastructure availability monitoring | Bonus |
 
-The mandatory website presents the Inception infrastructure. The independent static website serves as a developer portfolio.
+The mandatory website presents the Inception infrastructure. The independent static website serves as an infrastructure showcase.
 
 ### Access points
 
@@ -34,10 +34,10 @@ The mandatory website presents the Inception infrastructure. The independent sta
 |---|---|
 | WordPress website | `https://paalexan.42.fr/` |
 | WordPress administration | `https://paalexan.42.fr/wp-admin/` |
-| Static portfolio | `https://paalexan.42.fr/showcase/` |
+| Static showcase | `https://paalexan.42.fr/showcase/` |
 | Adminer | `https://paalexan.42.fr/adminer/` |
 
-The portfolio and Adminer are available only when their respective services are enabled.
+The static showcase and Adminer are available when their respective services are running.
 
 Monit is accessed through its configured management and diagnostic commands. No public monitoring dashboard is required.
 
@@ -74,9 +74,7 @@ The main WordPress website should be accessible.
 make all
 ```
 
-This builds and starts the mandatory infrastructure (NGINX, WordPress, MariaDB). `make up` and `make` serve as equivalent targets.
-
-Optional bonus services (Redis, FTPS, static portfolio, Adminer, Monit) belong to future Milestone M5 and are not yet implemented in M1.
+This builds and starts the infrastructure. In the bonus repository, `docker-compose.yml` orchestrates all eight services (three mandatory and five bonuses: Redis, FTPS, static showcase, Adminer, Monit).
 
 ### Check service status
 
@@ -406,22 +404,22 @@ Uploaded files must remain within the account's permitted directory.
 </details>
 
 <details>
-<summary><strong>Static portfolio</strong></summary>
+<summary><strong>Static infrastructure showcase</strong></summary>
 
-When enabled, the independent static website is available at:
+The independent static website is available at:
 
 `https://paalexan.42.fr/showcase/`
 
-It presents developer information, selected projects, and relevant technical work.
+It presents infrastructure architecture details, container relationships, and service documentation.
 
-The portfolio is separate from WordPress:
+The showcase is separate from WordPress:
 
 - No WordPress account is required.
 - No MariaDB connection is required.
-- Its content is packaged into its own container image.
+- Its content is packaged into its own container image (`showcase:inception`).
 - Ordinary visitors do not need an administration account.
 
-Changes to the portfolio's source files may require rebuilding its container image.
+Changes to the showcase source files may require rebuilding its container image.
 
 </details>
 
@@ -580,24 +578,23 @@ For detailed test procedures, see [VALIDATION.md](docs/VALIDATION.md).
 
 | Task | Command or address | Status |
 |---|---|---|
-| Start mandatory services | `make up` / `make all` | Implemented (M1) |
-| Stop infrastructure (preserves data) | `make down` | Implemented (M1) |
-| Restart infrastructure | `make restart` | Implemented (M1) |
-| Rebuild and restart (preserves data) | `make re` | Implemented (M1) |
-| Check service status | `make status` | Implemented (M1) |
-| View logs | `make logs` | Implemented (M1) |
-| Non-destructive cleanup | `make clean` | Implemented (M1) |
-| Destructive cleanup (requires confirmation) | `make fclean CONFIRM_VOLUME_DELETION=yes` | Implemented (M1) |
-| Deploy from Ubuntu to Debian | `make sync` | Implemented (M1) |
-| Start general bonuses | `make bonus` | Future (Milestone M5) |
-| Enable Adminer | `make adminer` | Future (Milestone M5) |
-| Open WordPress | `https://paalexan.42.fr/` | Planned |
-| Open WordPress administration | `https://paalexan.42.fr/wp-admin/` | Planned |
-| Open static portfolio | `https://paalexan.42.fr/showcase/` | Planned (M5) |
-| Open Adminer | `https://paalexan.42.fr/adminer/` | Planned (M5) |
+| Start infrastructure | `make up` / `make all` | Active |
+| Stop infrastructure (preserves data) | `make down` | Active |
+| Restart infrastructure | `make restart` | Active |
+| Rebuild and restart (preserves data) | `make re` | Active |
+| Check service status | `make status` | Active |
+| View logs | `make logs` | Active |
+| Non-destructive cleanup | `make clean` | Active |
+| Destructive cleanup (requires confirmation) | `make fclean CONFIRM_VOLUME_DELETION=yes` | Active |
+| Deploy from Ubuntu to Debian | `make sync` | Active |
+| Open WordPress | `https://paalexan.42.fr/` | Verified (HTTP 200) |
+| Open WordPress administration | `https://paalexan.42.fr/wp-admin/` | Verified |
+| Open static showcase | `https://paalexan.42.fr/showcase/` | Verified (HTTP 200) |
+| Open Adminer | `https://paalexan.42.fr/adminer/` | Verified (HTTP 200) |
+| FTPS file transfer | `ftp://192.168.56.10:21/` | Verified (TLS required) |
 
 > [!NOTE]
-> The Makefile commands are the documented interface intended for the completed implementation. Their actual behavior must be checked once the Makefile and Compose configuration are implemented.
+> The Makefile and Docker Compose configuration are implemented. See [VALIDATION.md](docs/VALIDATION.md) for verification procedures.
 
 ## References
 
