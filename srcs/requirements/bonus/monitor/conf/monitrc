@@ -1,0 +1,29 @@
+set daemon 30
+set pidfile /run/monit/monit.pid
+set statefile /run/monit/monit.state
+
+# Monitoring control is accessible only inside this container.
+set httpd port 2812
+    use address 127.0.0.1
+    allow localhost
+
+check host "nginx-proxy" with address "nginx"
+    if failed port 443 type tcp then alert
+
+check host "wordpress-app" with address "wordpress"
+    if failed port 9000 type tcp then alert
+
+check host "mariadb-database" with address "mariadb"
+    if failed port 3306 type tcp then alert
+
+check host "redis-cache" with address "redis"
+    if failed port 6379 type tcp then alert
+
+check host "adminer-interface" with address "adminer"
+    if failed port 9000 type tcp then alert
+
+check host "static-showcase" with address "showcase"
+    if failed port 8080 protocol http then alert
+
+check host "ftp-service" with address "ftp"
+    if failed port 21 type tcp then alert

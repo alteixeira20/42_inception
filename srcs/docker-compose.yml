@@ -113,6 +113,17 @@ services:
       - tls_cert
       - tls_key
 
+  monitor:
+    image: monitor:inception
+    build:
+      context: ./requirements/bonus/monitor
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    networks:
+      - app_net
+      - data_net
+      - cache_net
+
   nginx:
     image: nginx:inception
     build:
