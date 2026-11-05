@@ -352,8 +352,13 @@ if [[ "$(basename "$1")" == "php-fpm"* ]]; then
         log_error "Failed to set www-data ownership on '$WP_PATH'."
         exit 1
     fi
-    find "$WP_PATH" -type d -exec chmod 755 {} +
-    find "$WP_PATH" -type f -exec chmod 644 {} +
+    # Preserve uploads permissions and ACLs shared with the FTP service.
+    # chmod on uploads would reset the FTP user's effective ACL mask.
+    # Apply standard permissions to the rest of WordPress.
+    find "$WP_PATH" -path "$WP_PATH/wp-content/uploads" -prune -o \
+        -type d -exec chmod 755 {} +
+    find "$WP_PATH" -path "$WP_PATH/wp-content/uploads" -prune -o \
+        -type f -exec chmod 644 {} +
     if [[ -f "$WP_PATH/wp-config.php" ]]; then
         if ! chmod 640 "$WP_PATH/wp-config.php"; then
             log_error "Failed to set permissions (0640) on '$WP_PATH/wp-config.php'."
@@ -375,6 +380,10 @@ if [[ "$(basename "$1")" == "php-fpm"* ]]; then
             --type=constant --path="$WP_PATH" --allow-root >/dev/null
 
         wp config set WP_REDIS_PORT 6379 \
+            --raw --type=constant --path="$WP_PATH" --allow-root >/dev/null
+
+        # Keep WordPress available when the Redis cache is unreachable.
+        wp config set WP_REDIS_GRACEFUL true \
             --raw --type=constant --path="$WP_PATH" --allow-root >/dev/null
 
         if ! wp plugin is-installed redis-cache \
