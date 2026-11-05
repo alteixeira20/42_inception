@@ -82,11 +82,15 @@ The following observations describe the local Debian VM, not requirements for ot
 | vCPUs, RAM, virtual disk | 2, 3 GB, 20 GB dynamically allocated | Configured |
 | Adapter 1 | NAT, guest `enp0s3`, DHCP (`10.0.2.15/24` observed) | Working |
 | Adapter 2 | Host-only `vboxnet0`, guest `enp0s8` | Working |
-| Host-only IPv4 | Ubuntu `192.168.56.1/24`; Debian `192.168.56.10/24` | Working in current session |
-| SSH | OpenSSH, `ssh inception`, dedicated Ed25519 public key | Passwordless access tested |
-| Host-only IP after reboot | Persistent `enp0s8` configuration | **Not yet tested** |
-| Host utilities | `git`, `make`, `curl`, `ca-certificates`, `openssl` | **Installed and verified** |
-| Docker and application stack | Not installed or implemented | Pending |
+| Host-only IPv4 | Ubuntu `192.168.56.1/24`; Debian `192.168.56.10/24` | Working (verified persistent) |
+| SSH | OpenSSH, `ssh inception`, dedicated Ed25519 public key | Verified accessible after reboot |
+| Host-only IP after reboot | Persistent `enp0s8` configuration | **Verified persistent (reboot Nov 4, 2026)** |
+| Host utilities | `git`, `make`, `curl`, `ca-certificates`, `openssl`, `rsync 3.2.7` | **Installed and verified** |
+| Locales | `en_US.UTF-8`, `pt_PT.UTF-8` | **Generated and verified** |
+| Docker Engine | 29.9.3 (`data-root: /home/paalexan/data`) | **Active and enabled** |
+| Docker Compose | 5.7.0 | **Installed and verified** |
+| Docker Buildx | 0.38.1 | **Installed and verified** |
+| Application stack | NGINX, WordPress, MariaDB | Implementation pending |
 
 The NAT interface owns the default gateway (`10.0.2.2`). The host-only interface should have **no** gateway or DNS configuration. This prevents competing default routes.
 
@@ -110,7 +114,7 @@ ip route
 > [!NOTE]
 > In this observed Debian 12 environment, `/sbin` and `/usr/sbin` are not in the non-root user `PATH` for non-interactive SSH commands. Invoke `ifquery` with its absolute path `/sbin/ifquery` or run it with administrative privileges.
 
-After an authorized `sudo reboot`, reconnect from Ubuntu using `ssh inception`, then check `ip -br address`, `ip route`, and `systemctl is-active ssh`. Keep VirtualBox console access available as recovery if SSH is unreachable. **Do not mark the IP persistent until this reboot test passes.**
+On November 4, 2026, an authorized `sudo reboot` was executed. Reconnecting from Ubuntu via `ssh inception` immediately succeeded. Verification confirmed that `enp0s8` retained `192.168.56.10/24`, the default route remained on `enp0s3`, and the SSH service was active and enabled.
 
 On Ubuntu, the SSH alias points to `192.168.56.10` and selects `~/.ssh/id_ed25519_inception`. Its private key stays **outside this repository**, and the public key was installed on the guest with `ssh-copy-id`. The dedicated key has no passphrase to support local, non-interactive tooling, so restrict host-account and key-file access. Passwordless SSH does **not** imply passwordless `sudo`.
 
@@ -127,8 +131,9 @@ The essential administration and build utilities are installed and verified insi
 | `curl` | 7.88.1 (`7.88.1-10+deb12u15`) | Debian Bookworm main | Command-line HTTP/HTTPS health checks, status verification, header inspection |
 | `ca-certificates` | `20250419~deb12u2` | Base installation | System trust store for authenticating remote TLS certificates during downloads |
 | `openssl` | 3.0.22 (`3.0.22-1~deb12u2`) | Base installation | Generate self-signed TLS certificates for NGINX/FTPS and inspect cipher suites |
+| `rsync` | 3.2.7 (`3.2.7-1`) | Debian Bookworm main | Safe synchronization of project source files from Ubuntu to Debian |
 
-In this observed Debian 12 environment, `ca-certificates` and `openssl` were already present from the initial installation. Packages `git`, `make`, and `curl` (along with dependencies `libcurl4`, `git-man`, `liberror-perl`, and `patch`) were installed from official Debian repositories.
+In this observed Debian 12 environment, `ca-certificates` and `openssl` were already present from the initial installation. Packages `git`, `make`, `curl`, and `rsync` (along with dependencies `libcurl4`, `git-man`, `liberror-perl`, and `patch`) were installed from official Debian repositories. Locales `en_US.UTF-8` and `pt_PT.UTF-8` are generated.
 
 Installation command inside Debian:
 
@@ -139,13 +144,14 @@ sudo apt install -y \
     curl \
     git \
     make \
-    openssl
+    openssl \
+    rsync
 ```
 
 Verification command:
 
 ```bash
-dpkg-query -W git make curl ca-certificates openssl
+dpkg-query -W git make curl ca-certificates openssl rsync
 ```
 
 Operational tests verified that:
@@ -153,7 +159,10 @@ Operational tests verified that:
 - `make --version` reports `GNU Make 4.3`.
 - `curl --version` reports `curl 7.88.1` with OpenSSL 3.0.22 and HTTP/2 support.
 - `openssl version` reports `OpenSSL 3.0.22`.
+- `rsync --version` reports `rsync version 3.2.7 protocol version 32`.
+- `locale` verifies `en_US.UTF-8` and `pt_PT.UTF-8` are active and available.
 - `curl -sI https://www.debian.org` successfully negotiates TLS and returns HTTP/2 200 without insecure flags.
+- Initial documentation synchronization from Ubuntu to `/home/paalexan/inception` succeeded.
 
 #### Resource measurements
 
@@ -182,9 +191,9 @@ Three development architectures were evaluated for coordinating the Ubuntu host 
 
 This assessment recommends maintaining source files on Ubuntu and deploying to Debian as a practical development pattern, rather than a subject requirement.
 
-### Next milestone: Docker installation
+### Docker Engine installation and runtime verification
 
-Docker Engine and its Compose plugin are **not yet installed**. The Inception subject v5.4 requires Docker Compose and compliant custom container images, but does not specify the method for installing Docker Engine on the host VM. For stability and current upstream packages, we intend to use Docker's official APT repository for Debian.
+Docker Engine 29.9.3, Docker Compose 5.7.0, and Buildx 0.38.1 are installed from Docker's official APT repository for Debian and verified active and enabled. The `hello-world` test container ran successfully.
 
 **Reference:** [Install Docker Engine on Debian](https://docs.docker.com/engine/install/debian/)
 
@@ -192,16 +201,18 @@ Docker Engine and its Compose plugin are **not yet installed**. The Inception su
 
 ```bash
 cat /etc/os-release
-docker version
+docker --version
 docker compose version
+docker buildx version
 make --version
 ```
 
 Expected results:
 
 - Debian 12 is installed.
-- Docker Engine is available.
-- The Compose plugin is available.
+- Docker Engine 29.9.3 is active and enabled.
+- The Compose plugin 5.7.0 is available.
+- Buildx 0.38.1 is available.
 - GNU Make is installed.
 
 Docker commands require an account authorized to access the Docker daemon. Use `sudo` where necessary.
@@ -327,17 +338,17 @@ Expected output:
 >
 > Changing Docker's data directory does not automatically migrate previously stored data. Apply this configuration only to the dedicated VM's Docker daemon.
 
-### Verify named-volume storage
+### Verified named-volume storage
 
-A temporary volume can be used to inspect Docker's behavior:
+A temporary named volume was created to verify Docker daemon storage behavior:
 
 ```bash
-docker volume create inception_storage_test
-docker volume inspect inception_storage_test
-docker volume rm inception_storage_test
+docker volume create inception-storage-preflight
+docker volume inspect inception-storage-preflight
+docker volume rm inception-storage-preflight
 ```
 
-Its `Mountpoint` must be beneath the configured Docker data directory.
+Its `Mountpoint` was confirmed under `/home/paalexan/data/volumes/inception-storage-preflight/_data`, and the temporary volume was subsequently removed.
 
 With Docker Engine 29+, containerd may store image layers separately. The Inception requirement concerns the location of the mandatory named-volume contents.
 
@@ -391,8 +402,8 @@ MYSQL_DATABASE=wordpress
 MYSQL_USER=wordpress
 
 WP_TITLE=Inception
-WP_ADMIN_USER=site_owner
-WP_USER=site_author
+WP_ADMIN_USER=operator
+WP_USER=paalexan
 ```
 
 The exact variable names must remain consistent with the implemented Compose file and initialization scripts.
@@ -512,21 +523,31 @@ Never commit credentials, private keys, or passwords.
 
 The root Makefile is the primary project interface.
 
-### Proposed Makefile targets
+### Makefile targets
 
-| Command | Function |
-|---|---|
-| `make` / `make up` | Build and start mandatory services |
-| `make bonus` | Enable general bonus services |
-| `make adminer` | Enable Adminer on demand |
-| `make all` | Start all eight services |
-| `make down` | Stop the project without removing persistent data |
-| `make restart` | Restart the selected stack |
-| `make status` | Display service status |
-| `make logs` | Inspect service logs |
-| `make clean` | Perform a documented, non-destructive cleanup |
+| Command | Function | Status |
+|---|---|---|
+| `make` / `make all` / `make up` | Build and start mandatory services | Implemented (M1) |
+| `make build` | Build mandatory container images | Implemented (M1) |
+| `make restart` | Restart service containers without deleting volumes | Implemented (M1) |
+| `make stop` | Stop running containers without removing them | Implemented (M1) |
+| `make start` | Start stopped containers | Implemented (M1) |
+| `make down` | Stop project containers while preserving named volumes | Implemented (M1) |
+| `make status` | Display service status | Implemented (M1) |
+| `make logs` | Inspect service logs | Implemented (M1) |
+| `make clean` | Non-destructive cleanup of containers and networks | Implemented (M1) |
+| `make re` | Clean containers and rebuild/restart stack (preserves volumes) | Implemented (M1) |
+| `make fclean` | Destructive cleanup requiring `CONFIRM_VOLUME_DELETION=yes` | Implemented (M1) |
+| `make sync` | Safely synchronize allowlisted source files from Ubuntu to Debian | Implemented (M1) |
+| `make bonus` | Enable general bonus services | Future (Milestone M5) |
+| `make adminer` | Enable Adminer on demand | Future (Milestone M5) |
 
-These targets form the intended interface. Their exact behavior must be verified after Makefile implementation.
+> [!IMPORTANT]
+> **Host boundary safeguard:** Runtime Makefile targets (`all`, `up`, `build`, `down`, `restart`, `clean`, `fclean`, `re`) enforce that they execute only inside the Debian virtual machine (`inception`). If invoked on Ubuntu, they fail safely before contacting any Docker daemon.
+>
+> `make sync` is executed on Ubuntu to deploy allowlisted project source files to Debian.
+>
+> On Debian, because `sudo` requires password authentication and the user is not in the `docker` group, run `sudo make <target>` or `make <target> SUDO=sudo`.
 
 ### Mandatory stack
 
@@ -534,7 +555,7 @@ These targets form the intended interface. Their exact behavior must be verified
 make up
 ```
 
-Expected services:
+Expected mandatory services:
 
 ```text
 nginx
@@ -542,26 +563,7 @@ wordpress
 mariadb
 ```
 
-The WordPress website must operate independently of the bonus services.
-
-### Full stack
-
-```bash
-make all
-```
-
-Expected services:
-
-```text
-nginx
-wordpress
-mariadb
-redis
-ftp
-portfolio
-adminer
-monit
-```
+`make all` serves as an alias to build and start the mandatory services defined by subject v5.4. Optional bonus services belong to Milestone M5.
 
 ### Optional services
 
@@ -943,6 +945,35 @@ The administrator username must not contain `admin` or `administrator`, regardle
 **References:**
 - [WP-CLI commands](https://developer.wordpress.org/cli/commands/)
 - [Docker Compose startup order](https://docs.docker.com/compose/how-tos/startup-order/)
+
+### Service readiness contract (M2 and M3 coordination proposal)
+
+In Milestone M1, Docker Compose specifies short-form `depends_on: [mariadb]` under WordPress. This enforces only container startup order (Docker starts the MariaDB container before WordPress), but provides **no guarantee** that the database daemon inside is initialized, listening on TCP 3306, or ready to accept SQL connections. M1 explicitly makes no claim of runtime readiness guarantees.
+
+The readiness contract for Milestones M2 and M3 is defined as follows:
+
+1. **MariaDB Health Check (Milestone M2 responsibility):**
+   When implementing MariaDB, M2 will define a container health check in `srcs/docker-compose.yml`:
+   ```yaml
+   healthcheck:
+     test: ["CMD-SHELL", "mariadb-admin ping -h localhost --silent"]
+     interval: 3s
+     timeout: 3s
+     retries: 10
+     start_period: 10s
+   ```
+   The MariaDB entrypoint script (`srcs/requirements/mariadb/tools/entrypoint.sh`) must initialize system tables and grant database user permissions before MariaDB transitions to accepting application queries.
+
+2. **WordPress Startup Retry and Dependency Condition (Milestone M3 responsibility):**
+   When implementing WordPress, M3 will update `srcs/docker-compose.yml` to use condition-aware dependencies:
+   ```yaml
+   depends_on:
+     mariadb:
+       condition: service_healthy
+   ```
+   Additionally, the WordPress entrypoint script (`srcs/requirements/wordpress/tools/entrypoint.sh`) will implement application-level retry handling (e.g., looping with a short sleep and timeout until database connectivity succeeds) before executing WP-CLI commands (`wp core is-installed`, `wp config create`, `wp core install`).
+
+This dual-layer readiness contract ensures reliable startup regardless of VM resource constraints without introducing premature changes in M1.
 
 ## 10. Common development operations
 

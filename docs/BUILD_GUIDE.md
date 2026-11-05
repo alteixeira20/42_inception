@@ -45,12 +45,12 @@ This order minimizes simultaneous failures. Each service is verified before intr
 
 ### Implementation checklist
 
-- [ ] 1. Prepare the Debian 12 VM.
-- [ ] 2. Install and configure Docker Engine.
-- [ ] 3. Configure persistent volume storage.
-- [ ] 4. Create the project structure.
-- [ ] 5. Configure environment variables and secrets.
-- [ ] 6. Define Docker Compose and Make.
+- [x] 1. Prepare the Debian 12 VM.
+- [x] 2. Install and configure Docker Engine.
+- [x] 3. Configure persistent volume storage.
+- [x] 4. Create the project structure.
+- [ ] 5. Configure environment variables and secrets (template and Compose declarations created; local credential generation and runtime provisioning pending).
+- [x] 6. Define Docker Compose and Make.
 - [ ] 7. Implement MariaDB.
 - [ ] 8. Implement WordPress and PHP-FPM.
 - [ ] 9. Implement NGINX and HTTPS.
@@ -170,7 +170,7 @@ The Ubuntu host's `vboxnet0` address is `192.168.56.1/24`. The only default gate
 
 OpenSSH was installed and enabled. A dedicated Ed25519 public key was copied from the Ubuntu host to Debian, and `ssh inception` was successfully tested without a password. The private key must stay on Ubuntu and out of Git.
 
-**Not yet verified:** The guest's host-only IP was added with `ip addr add`, so it may disappear at restart. Do not mark this stage complete until the static `enp0s8` configuration is created under `/etc/network/interfaces.d/` and tested through a reboot. See [Developer Documentation](../DEV_DOC.md#current-local-virtualbox-setup) for the exact `ifupdown` configuration and verification sequence.
+**Verified:** On November 4, 2026, an authorized `sudo reboot` was executed. Reconnecting from Ubuntu via `ssh inception` immediately succeeded. Verification confirmed that `enp0s8` retained `192.168.56.10/24`, the default route remained on `enp0s3`, and the SSH service was active and enabled.
 
 Before Docker installation, verify from the Ubuntu terminal:
 
@@ -200,16 +200,23 @@ The required packages are:
 
 The Docker Compose plugin provides the `docker compose` command.
 
-### Verify installation
+### Verified installation
+
+The Docker Engine and plugins were installed and verified:
 
 ```bash
-sudo systemctl status docker
-sudo docker version
-sudo docker compose version
-sudo docker info
+systemctl is-active docker
+docker --version
+docker compose version
+docker buildx version
+docker run --rm hello-world
 ```
 
-**Expected result:** Docker Engine is running, and the Compose plugin is available.
+**Verified result:**
+- Docker Engine 29.9.3 is active and enabled.
+- Docker Compose plugin 5.7.0 is installed.
+- Docker Buildx plugin 0.38.1 is installed.
+- The `hello-world` test container ran and exited successfully.
 
 > [!WARNING]
 > Membership in the `docker` group effectively grants root-level control over the Docker host.
@@ -269,21 +276,21 @@ sudo docker info --format '{{ .DockerRootDir }}'
 >
 > Configure it before creating project images or volumes. Changing an existing daemon's data directory does not automatically migrate its previous contents.
 
-### Verify named-volume behavior
+### Verified named-volume behavior
 
-Once Docker is configured, a temporary volume can be used to confirm its storage behavior.
+A temporary volume confirmed Docker's data-root storage behavior:
 
 ```bash
-sudo docker volume create inception_storage_test
-sudo docker volume inspect inception_storage_test
+sudo docker volume create inception-storage-preflight
+sudo docker volume inspect inception-storage-preflight
 ```
 
-Confirm that its `Mountpoint` resides beneath `/home/paalexan/data`.
+The volume mountpoint was confirmed under `/home/paalexan/data/volumes/inception-storage-preflight/_data`.
 
-Then remove the empty test volume:
+Then the temporary test volume was removed:
 
 ```bash
-sudo docker volume rm inception_storage_test
+sudo docker volume rm inception-storage-preflight
 ```
 
 Do not delete Docker's data directory manually.
@@ -364,6 +371,9 @@ git check-ignore -v srcs/.env
 
 Separate non-sensitive configuration from credentials.
 
+> [!NOTE]
+> **Milestone boundary:** Milestone M1 establishes the non-sensitive configuration template (`srcs/.env.example`) and defines the Compose secret bindings in `srcs/docker-compose.yml`. Actual local credential generation and runtime secret provisioning in `secrets/` are performed during service implementation in Milestones M2 (MariaDB) and M3 (WordPress).
+
 ### Environment variables
 
 Create `srcs/.env.example` with the configuration fields required by the services.
@@ -378,8 +388,8 @@ MYSQL_DATABASE=wordpress
 MYSQL_USER=wordpress
 
 WP_TITLE=Inception
-WP_ADMIN_USER=site_owner
-WP_USER=site_author
+WP_ADMIN_USER=operator
+WP_USER=paalexan
 ```
 
 Additional variables may be introduced for FTP passive-mode networking and optional services.
@@ -518,21 +528,32 @@ If Docker requires elevated permissions, use the corresponding privileged invoca
 
 The root Makefile should provide the following interface:
 
-| Target | Function |
-|---|---|
-| `make` / `make up` | Build and start mandatory services |
-| `make bonus` | Start mandatory services and general bonuses |
-| `make adminer` | Enable Adminer on demand |
-| `make all` | Start the complete stack |
-| `make down` | Stop project containers while preserving data |
-| `make restart` | Restart the selected services |
-| `make status` | Display service status |
-| `make logs` | Display logs |
-| `make clean` | Perform an explicitly documented cleanup |
+| Target | Function | Status |
+|---|---|---|
+| `make` / `make all` / `make up` | Build and start mandatory services | Implemented (M1) |
+| `make build` | Build mandatory container images | Implemented (M1) |
+| `make restart` | Restart service containers without deleting volumes | Implemented (M1) |
+| `make stop` | Stop running containers without removing them | Implemented (M1) |
+| `make start` | Start stopped containers | Implemented (M1) |
+| `make down` | Stop project containers while preserving named volumes | Implemented (M1) |
+| `make status` | Display service status | Implemented (M1) |
+| `make logs` | Display service logs | Implemented (M1) |
+| `make clean` | Non-destructive cleanup of containers and networks | Implemented (M1) |
+| `make re` | Clean containers and rebuild/restart stack (preserves volumes) | Implemented (M1) |
+| `make fclean` | Destructive cleanup requiring `CONFIRM_VOLUME_DELETION=yes` | Implemented (M1) |
+| `make sync` | Safely synchronize allowlisted source files from Ubuntu to Debian | Implemented (M1) |
+| `make bonus` | Enable general bonus services | Future (Milestone M5) |
+| `make adminer` | Enable Adminer on demand | Future (Milestone M5) |
 
 Use a shared Compose command definition within the Makefile to avoid duplicating paths and flags.
 
-Ordinary shutdown and cleanup must not delete persistent volumes.
+Runtime targets enforce execution within the Debian VM (`inception`), failing safely if run on Ubuntu. Ordinary shutdown and rebuild (`make re`, `make down`, `make clean`) must not delete persistent volumes. Destructive volume deletion is strictly isolated to `make fclean CONFIRM_VOLUME_DELETION=yes`.
+
+### Service readiness contract (M2 and M3 coordination)
+
+In Milestone M1, Compose declares short-form `depends_on: [mariadb]` without health checks. This enforces container startup order only, without guaranteeing database readiness.
+- **Milestone M2 (MariaDB):** Must add a container `healthcheck` testing MariaDB ping (`mariadb-admin ping`).
+- **Milestone M3 (WordPress):** Must update `depends_on` to `condition: service_healthy` and implement an application-level wait/retry loop in the WordPress entrypoint before WP-CLI initialization.
 
 **References:**
 - [Compose file reference](https://docs.docker.com/reference/compose-file/)
@@ -722,8 +743,8 @@ Create two WordPress application users:
 
 | Account | Role |
 |---|---|
-| `site_owner` | Administrator |
-| `site_author` | Author or another non-administrator role |
+| `operator` | Administrator |
+| `paalexan` | Subscriber or another non-administrator role |
 
 The administrator username must not contain `admin` or `administrator`, regardless of capitalization.
 

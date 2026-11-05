@@ -540,19 +540,22 @@ The root Makefile provides the primary command interface.
 
 ### Proposed Makefile interface
 
-| Target | Responsibility |
-|---|---|
-| `make` / `make up` | Build and start mandatory services |
-| `make bonus` | Start mandatory services and general bonuses |
-| `make adminer` | Enable Adminer on demand |
-| `make all` | Start all eight services |
-| `make down` | Stop and remove project containers without deleting data |
-| `make restart` | Restart the selected stack |
-| `make status` | Display container and health status |
-| `make logs` | Inspect container logs |
-| `make clean` | Clean generated project resources according to an explicitly documented scope |
+| Target | Responsibility | Status |
+|---|---|---|
+| `make` / `make all` / `make up` | Build and start mandatory services | Implemented (M1) |
+| `make build` | Build mandatory container images | Implemented (M1) |
+| `make down` | Stop and remove project containers without deleting data | Implemented (M1) |
+| `make restart` | Restart service containers without deleting data | Implemented (M1) |
+| `make re` | Rebuild and restart stack while preserving data | Implemented (M1) |
+| `make clean` | Non-destructive cleanup of containers and networks | Implemented (M1) |
+| `make fclean` | Destructive cleanup requiring `CONFIRM_VOLUME_DELETION=yes` | Implemented (M1) |
+| `make status` | Display container and service status | Implemented (M1) |
+| `make logs` | Inspect container logs | Implemented (M1) |
+| `make sync` | Safely synchronize allowlisted files from Ubuntu to Debian | Implemented (M1) |
+| `make bonus` | Start mandatory services and general bonuses | Future (Milestone M5) |
+| `make adminer` | Enable Adminer on demand | Future (Milestone M5) |
 
-Destructive operations involving persistent volumes must use a distinct, explicitly named target rather than being hidden inside ordinary cleanup.
+Runtime commands enforce execution inside the Debian VM (`inception`). Ordinary cleanup and rebuild operations (`make clean`, `make re`, `make down`) strictly preserve named volumes. Destructive operations involving persistent volumes are isolated to `make fclean CONFIRM_VOLUME_DELETION=yes`.
 
 ### Compose profiles
 

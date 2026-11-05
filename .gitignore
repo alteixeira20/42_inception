@@ -1,0 +1,36 @@
+# ==============================================================================
+# Inception .gitignore
+# ==============================================================================
+
+# Environment configuration: ignore all .env variants except example templates
+.env*
+*.env*
+!.env.example
+!*.env.example
+!srcs/.env.example
+
+# Secret material and credential directories
+secrets/
+*.key
+*.crt
+*.pem
+*_password.txt
+*password*.txt
+
+# SSH key pairs
+id_rsa*
+id_ed25519*
+id_ecdsa*
+id_dsa*
+
+# Operating system and editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+
+# Build and temporary files
+*.log

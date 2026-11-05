@@ -68,32 +68,15 @@ Once startup completes, open:
 
 The main WordPress website should be accessible.
 
-### Start all services
+### Build and start the infrastructure
 
 ```bash
 make all
 ```
 
-This enables the complete infrastructure, including all five bonus services.
+This builds and starts the mandatory infrastructure (NGINX, WordPress, MariaDB). `make up` and `make` serve as equivalent targets.
 
-### Start optional services
-
-```bash
-# Start general bonus services
-make bonus
-
-# Enable Adminer on demand
-make adminer
-```
-
-The general bonus profile includes Redis, FTPS, the portfolio, and Monit.
-
-Adminer has a separate profile because it is an administrative interface that should remain disabled when unnecessary.
-
-> [!IMPORTANT]
-> The mandatory WordPress website must function without any bonus service.
->
-> Starting optional services must not interrupt existing content or reset application data.
+Optional bonus services (Redis, FTPS, static portfolio, Adminer, Monit) belong to future Milestone M5 and are not yet implemented in M1.
 
 ### Check service status
 
@@ -191,8 +174,8 @@ The initial account names are determined by `srcs/.env`. The proposed defaults a
 
 | Account | Role | Purpose |
 |---|---|---|
-| `site_owner` | Administrator | Website management |
-| `site_author` | Author | Non-administrative content account |
+| `operator` | Administrator | Website management |
+| `paalexan` | Subscriber | Non-administrative account |
 
 Actual account names may differ if the local configuration has been changed.
 
@@ -595,20 +578,23 @@ For detailed test procedures, see [VALIDATION.md](docs/VALIDATION.md).
 
 ## 9. Quick reference
 
-| Task | Command or address |
-|---|---|
-| Start mandatory services | `make up` |
-| Start all services | `make all` |
-| Start general bonuses | `make bonus` |
-| Enable Adminer | `make adminer` |
-| Stop infrastructure | `make down` |
-| Restart infrastructure | `make restart` |
-| Check service status | `make status` |
-| View logs | `make logs` |
-| Open WordPress | `https://paalexan.42.fr/` |
-| Open WordPress administration | `https://paalexan.42.fr/wp-admin/` |
-| Open static portfolio | `https://paalexan.42.fr/showcase/` |
-| Open Adminer | `https://paalexan.42.fr/adminer/` |
+| Task | Command or address | Status |
+|---|---|---|
+| Start mandatory services | `make up` / `make all` | Implemented (M1) |
+| Stop infrastructure (preserves data) | `make down` | Implemented (M1) |
+| Restart infrastructure | `make restart` | Implemented (M1) |
+| Rebuild and restart (preserves data) | `make re` | Implemented (M1) |
+| Check service status | `make status` | Implemented (M1) |
+| View logs | `make logs` | Implemented (M1) |
+| Non-destructive cleanup | `make clean` | Implemented (M1) |
+| Destructive cleanup (requires confirmation) | `make fclean CONFIRM_VOLUME_DELETION=yes` | Implemented (M1) |
+| Deploy from Ubuntu to Debian | `make sync` | Implemented (M1) |
+| Start general bonuses | `make bonus` | Future (Milestone M5) |
+| Enable Adminer | `make adminer` | Future (Milestone M5) |
+| Open WordPress | `https://paalexan.42.fr/` | Planned |
+| Open WordPress administration | `https://paalexan.42.fr/wp-admin/` | Planned |
+| Open static portfolio | `https://paalexan.42.fr/showcase/` | Planned (M5) |
+| Open Adminer | `https://paalexan.42.fr/adminer/` | Planned (M5) |
 
 > [!NOTE]
 > The Makefile commands are the documented interface intended for the completed implementation. Their actual behavior must be checked once the Makefile and Compose configuration are implemented.

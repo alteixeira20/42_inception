@@ -29,7 +29,7 @@ Common flags: `-a` usually means all, `-d` detached for Compose, `-f` selects a 
 | Check default gateway | `ip route` |
 | Check available disk | `df -h` |
 | Verify SSH service | `systemctl is-active ssh` |
-| Verify installed utilities | `dpkg-query -W git make curl ca-certificates openssl` |
+| Verify installed utilities | `dpkg-query -W git make curl ca-certificates openssl rsync` |
 | Check branch and changes | `git status -sb` |
 | Preview the default Make target | `make -n` (after the Makefile exists) |
 | Build and start mandatory services | `make` (planned default target) |
@@ -48,7 +48,7 @@ ssh inception 'whoami && hostname && pwd' # Run once and disconnect
 ssh -G inception | grep -E '^(hostname|user|port|identityfile) '  # Effective SSH settings
 ~~~
 
-The `inception` alias is configured **on the Ubuntu host** in `~/.ssh/config`. The private key `~/.ssh/id_ed25519_inception` stays on Ubuntu and must not be copied into this repository. `ssh inception` currently works without a password. A successful SSH session does not prove that the guest's IP survives a reboot.
+The `inception` alias is configured **on the Ubuntu host** in `~/.ssh/config`. The private key `~/.ssh/id_ed25519_inception` stays on Ubuntu and must not be copied into this repository. `ssh inception` works without a password, and network persistence after reboot was verified on November 4, 2026.
 
 ## 2. Debian system and network
 
@@ -67,7 +67,11 @@ systemctl status ssh --no-pager    # Details, including recent status
 journalctl -u ssh -n 50 --no-pager  # Recent SSH logs
 df -h                              # Filesystem capacity
 free -h                            # RAM and swap
-dpkg-query -W git make curl ca-certificates openssl # Installed versions of host tools
+locale                             # Configured system locales
+dpkg-query -W git make curl ca-certificates openssl rsync # Installed versions of host tools
+docker --version                   # Docker Engine version
+docker compose version             # Docker Compose plugin version
+docker buildx version              # Docker Buildx plugin version
 apt-cache policy <package>         # Available package versions and source repos
 apt-get --simulate install <package> # Dry-run package transaction
 curl -sI https://deb.debian.org | head -n 5 # Outbound HTTPS connectivity and DNS test
@@ -75,7 +79,7 @@ sudo apt update                    # Refresh package indexes
 sudo apt install <package>         # Install one package
 ~~~
 
-Current local design: `enp0s3` uses NAT/DHCP for internet; `enp0s8` uses host-only networking to reach Ubuntu. The latter was assigned `192.168.56.10/24` manually. Its persistence is **not yet verified**. Avoid `ifdown enp0s8` while connected over that interface.
+Current local design: `enp0s3` uses NAT/DHCP for internet; `enp0s8` uses host-only networking (`192.168.56.10/24`) to reach Ubuntu. Dual-interface configuration and SSH accessibility persisted across the November 4, 2026 reboot.
 
 ## 3. Files and inspection
 
@@ -113,7 +117,17 @@ git fetch origin                       # Refresh remote refs
 
 Inspect `git diff --cached` before committing. Do not add passwords, private keys, generated database state, or personal machine secrets to Git.
 
-## 5. Docker Engine
+## 5. Source synchronization
+
+Run these commands on the Ubuntu host to synchronize project files to Debian:
+
+~~~bash
+./scripts/deploy.sh --dry-run              # Preview file synchronization
+./scripts/deploy.sh                        # Deploy allowlisted files to Debian VM
+make sync                                  # Convenience Make target invoking deploy.sh
+~~~
+
+## 6. Docker Engine
 
 These commands apply **after Docker is installed**. Docker normally requires root privileges; a user with Docker group access effectively has root-equivalent access to the VM.
 

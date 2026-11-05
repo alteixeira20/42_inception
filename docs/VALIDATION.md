@@ -85,9 +85,11 @@ Run the checks inside the Debian 12 VM unless a step explicitly requires a brows
 ```bash
 cat /etc/os-release
 uname -m
-dpkg-query -W git make curl ca-certificates openssl
-docker version
+dpkg-query -W git make curl ca-certificates openssl rsync
+locale
+docker --version
 docker compose version
+docker buildx version
 docker info --format '{{.DockerRootDir}}'
 ```
 
@@ -95,8 +97,9 @@ Expected results:
 
 - Debian 12 (Bookworm).
 - Supported CPU architecture (`x86_64`).
-- Essential administration and build utilities installed and verified (`git`, `make`, `curl`, `ca-certificates`, `openssl`).
-- Docker Engine and Compose available (pending next milestone).
+- Essential administration and build utilities installed and verified (`git`, `make`, `curl`, `ca-certificates`, `openssl`, `rsync 3.2.7`).
+- System locales generated and verified (`en_US.UTF-8`, `pt_PT.UTF-8`).
+- Docker Engine 29.9.3 active and enabled; Docker Compose 5.7.0 and Buildx 0.38.1 installed.
 - Docker data directory under `/home/paalexan/data`.
 
 ### Shared commands
@@ -1140,9 +1143,12 @@ Use this template after implementing and testing the infrastructure.
 
 | Area | Status | Evidence |
 |---|---|---|
-| Host VM base provisioning and utilities | Pass | Debian 12.15, kernel 6.1.0-54-amd64; git 2.39.5, make 4.3, curl 7.88.1, ca-certificates, openssl 3.0.22 installed and verified; outbound HTTPS operational |
-| Repository and Dockerfiles | Not tested | |
-| VM network persistence after reboot | Not tested | Configuration file `/etc/network/interfaces.d/enp0s8` configured; reboot test pending |
+| Host VM base provisioning and utilities | Pass | Debian 12.15, kernel 6.1.0-54-amd64; git 2.39.5, make 4.3, curl 7.88.1, ca-certificates, openssl 3.0.22, rsync 3.2.7 installed and verified; locales en_US.UTF-8 and pt_PT.UTF-8 generated; outbound HTTPS operational |
+| VM network persistence after reboot | Pass | Networking persisted after November 4, 2026 reboot; enp0s8 retained 192.168.56.10/24; default route retained on enp0s3; SSH accessible |
+| Docker Engine and storage configuration | Pass | Docker Engine 29.9.3 active and enabled; Docker Compose 5.7.0 and Buildx 0.38.1 installed; data-root /home/paalexan/data verified with temporary volume under /home/paalexan/data/volumes/ and cleanly removed; hello-world executed successfully |
+| Initial source synchronization | Pass | Safe rsync transfer from Ubuntu to /home/paalexan/inception succeeded |
+| M1 project foundation and static structure | Pending review | Root Makefile, srcs/docker-compose.yml, srcs/.env.example, .gitignore, scripts/deploy.sh, and custom Dockerfile placeholders established; hardening and review in progress |
+| Repository and Dockerfiles | In progress | M1 foundation established; service implementation scheduled for M2 (MariaDB), M3 (WordPress), M4 (NGINX) |
 | Default Make target and fresh WordPress initialization | Not tested | |
 | Mandatory Compose configuration | Not tested | |
 | NGINX and TLS | Not tested | |

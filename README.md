@@ -7,9 +7,9 @@ A Docker-based infrastructure built from scratch, combining Linux system adminis
 The project deploys a WordPress application with NGINX and MariaDB inside a Debian virtual machine, with optional services extending the infrastructure.
 
 > [!IMPORTANT]
-> **Project status: Debian VM provisioned; Docker implementation pending**
+> **Project status: Debian VM and Docker runtime verified; M1 foundation established; application services pending**
 >
-> Debian 12.15 has been installed in VirtualBox, with working NAT networking, passwordless SSH access from the Ubuntu host, and verified essential host utilities (git, make, curl, ca-certificates, openssl). The persistent host-only configuration is in place, but verification after reboot remains pending. Docker Engine, images, Compose files, and application services are not yet implemented or validated. The architecture below describes planned behavior, not observed runtime results.
+> Debian 12.15 is provisioned in VirtualBox with persistent dual-interface networking (NAT and host-only `192.168.56.10/24`) and verified passwordless SSH access from Ubuntu following the November 4, 2026 reboot. Essential host utilities (`git`, `make`, `curl`, `ca-certificates`, `openssl`, `rsync 3.2.7`) and system locales (`en_US.UTF-8`, `pt_PT.UTF-8`) are verified. Docker Engine 29.9.3 is active and enabled with Docker Compose 5.7.0 and Buildx 0.38.1 installed. Persistent storage is configured under `/home/paalexan/data`, verified using a temporary named volume under `/home/paalexan/data/volumes/` that was cleanly removed. The Docker `hello-world` container and initial documentation synchronization from Ubuntu to Debian executed successfully. Milestone M1 establishes the project foundation (root Makefile, directory layout, Docker Compose configuration, `.env.example`, `.gitignore`, and safe synchronization script). Application services (MariaDB, WordPress, NGINX) remain to be implemented in subsequent milestones.
 >
 > The mandatory infrastructure must work independently of every bonus service.
 
@@ -271,38 +271,33 @@ Start the mandatory infrastructure:
 make up
 ```
 
-Start all services:
+`make all` and `make` serve as equivalent targets to build and start the mandatory infrastructure.
 
-```bash
-make all
-```
-
-Start individual bonus groups:
-
-```bash
-make bonus
-make adminer
-```
+Optional bonus services (`make bonus`, `make adminer`) belong to future Milestone M5.
 
 ### Management commands
 
-| Command | Purpose |
-|---|---|
-| `make up` | Build and start mandatory services |
-| `make bonus` | Enable general bonus services |
-| `make adminer` | Enable Adminer on demand |
-| `make all` | Build and start the complete infrastructure |
-| `make down` | Stop the stack without deleting persistent data |
-| `make restart` | Restart the infrastructure |
-| `make status` | Inspect service status |
-| `make logs` | View service logs |
+| Command | Purpose | Scope |
+|---|---|---|
+| `make up` / `make all` | Build and start mandatory services | Mandatory (M1) |
+| `make build` | Build mandatory container images | Mandatory (M1) |
+| `make down` | Stop the stack without deleting persistent data | Mandatory (M1) |
+| `make restart` | Restart service containers without deleting data | Mandatory (M1) |
+| `make re` | Rebuild and restart stack while preserving data | Mandatory (M1) |
+| `make clean` | Remove project containers and networks | Mandatory (M1) |
+| `make fclean` | Destructive cleanup requiring `CONFIRM_VOLUME_DELETION=yes` | Mandatory (M1) |
+| `make status` | Inspect service status | Mandatory (M1) |
+| `make logs` | View service logs | Mandatory (M1) |
+| `make sync` | Synchronize allowlisted files from Ubuntu to Debian | Host tool (Ubuntu) |
+| `make bonus` | Enable general bonus services | Bonus (M5) |
+| `make adminer` | Enable Adminer on demand | Bonus (M5) |
 
-The final behavior of these targets is defined by the root Makefile.
+Runtime commands enforce execution inside the Debian VM (`inception`).
 
 > [!WARNING]
-> Persistent volumes must not be deleted during ordinary shutdown.
+> Persistent volumes must not be deleted during ordinary operations.
 >
-> Commands such as `docker compose down -v` can destroy database and website data.
+> `make re`, `make clean`, and `make down` strictly preserve named volumes. Permanent volume and data removal is guarded under `make fclean CONFIRM_VOLUME_DELETION=yes`.
 
 ### Access the infrastructure
 
