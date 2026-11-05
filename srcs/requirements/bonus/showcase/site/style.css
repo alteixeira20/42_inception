@@ -1,0 +1,50 @@
+:root {
+  color-scheme: dark;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  background: #0a0e14;
+  color: #e9eef5;
+  scroll-behavior: smooth;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: inherit; text-decoration: none; }
+.header, main, footer { max-width: 1120px; margin: auto; }
+.header { display: flex; justify-content: space-between; align-items: center; padding: 30px 24px; }
+.brand { font-weight: 800; letter-spacing: .08em; }
+.brand span, .eyebrow, .cards article span { color: #68d8bc; }
+nav { display: flex; gap: 24px; font-size: 13px; color: #a3acba; }
+nav a:hover { color: white; }
+main { padding: 0 24px; }
+.hero { padding: 110px 0 120px; }
+.eyebrow { font-size: 11px; letter-spacing: .2em; font-weight: 700; }
+h1 { font-size: clamp(48px, 7vw, 92px); letter-spacing: -.06em; line-height: 1.08; margin: 25px 0; }
+h1 span { color: #68d8bc; }
+h2 { font-size: clamp(32px, 4vw, 46px); letter-spacing: -.04em; margin: 16px 0; }
+h3 { font-size: 18px; margin: 15px 0; }
+p { color: #a3acba; line-height: 1.75; }
+.hero p { max-width: 620px; font-size: 17px; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 35px; }
+.actions a { padding: 14px 20px; border-radius: 8px; font-size: 13px; font-weight: 700; }
+.primary { background: #68d8bc; color: #0a0e14; }
+.secondary { border: 1px solid #354051; }
+section { padding: 60px 0; }
+.architecture { text-align: center; padding: 35px; background: #101823; border: 1px solid #263344; border-radius: 16px; margin-top: 30px; }
+.node { background: #192634; border: 1px solid #354a59; border-radius: 10px; padding: 18px; font-weight: 750; letter-spacing: .05em; }
+.node small { display: block; margin-top: 8px; font-size: 11px; color: #a3acba; font-weight: 400; }
+.external { max-width: 240px; margin: auto; }
+.gateway { max-width: 390px; margin: auto; border-color: #68d8bc; }
+.application { max-width: 390px; margin: auto; }
+.connection { height: 35px; width: 1px; background: #68d8bc; margin: auto; }
+.branches { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; max-width: 600px; margin: 35px auto 0; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 30px; }
+.cards article { background: #101823; border: 1px solid #263344; border-radius: 12px; padding: 24px; }
+.cards article span { font-size: 11px; letter-spacing: .1em; }
+footer { display: flex; justify-content: space-between; padding: 35px 24px 60px; color: #697789; font-size: 11px; letter-spacing: .12em; }
+@media (max-width: 700px) {
+  nav { gap: 10px; font-size: 11px; }
+  .header { flex-wrap: wrap; gap: 20px; }
+  .hero { padding: 70px 0; }
+  .cards { grid-template-columns: 1fr; }
+  .architecture { padding: 15px; }
+}

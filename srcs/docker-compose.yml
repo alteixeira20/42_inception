@@ -86,6 +86,15 @@ services:
       - app_net
       - data_net
 
+  showcase:
+    image: showcase:inception
+    build:
+      context: ./requirements/bonus/showcase
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    networks:
+      - app_net
+
   nginx:
     image: nginx:inception
     build:

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Technical overview of the 42 Inception Docker infrastructure">
+  <title>Inception | Infrastructure Showcase</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <a class="brand" href="./">INCEPTION<span> / 42</span></a>
+    <nav aria-label="Main navigation">
+      <a href="#architecture">Architecture</a>
+      <a href="#services">Services</a>
+      <a href="#security">Security</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="eyebrow">SYSTEM ADMINISTRATION / DOCKER COMPOSE</div>
+      <h1>Infrastructure,<br><span>engineered in layers.</span></h1>
+      <p>
+        A containerized WordPress platform built on Debian,
+        with isolated services, persistent storage, TLS termination,
+        and optional infrastructure extensions.
+      </p>
+      <div class="actions">
+        <a class="primary" href="#architecture">Explore architecture</a>
+        <a class="secondary" href="/">Visit WordPress</a>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <div class="eyebrow">01 / SYSTEM DESIGN</div>
+      <h2>Architecture</h2>
+      <p>Each service has a dedicated container and a defined responsibility.</p>
+
+      <div class="architecture">
+        <div class="node external">CLIENT <small>HTTPS :443</small></div>
+        <div class="connection"></div>
+        <div class="node gateway">NGINX <small>TLS termination / routing</small></div>
+        <div class="connection"></div>
+        <div class="node application">WORDPRESS <small>PHP-FPM :9000</small></div>
+        <div class="branches">
+          <div class="node">MARIADB <small>Persistent database</small></div>
+          <div class="node">REDIS <small>Object cache</small></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="services">
+      <div class="eyebrow">02 / COMPONENTS</div>
+      <h2>Service inventory</h2>
+      <div class="cards">
+        <article><span>01</span><h3>NGINX</h3><p>HTTPS entry point, TLS 1.2/1.3 and FastCGI routing.</p></article>
+        <article><span>02</span><h3>WordPress</h3><p>PHP-FPM application with persistent website files.</p></article>
+        <article><span>03</span><h3>MariaDB</h3><p>Relational database with persistent named-volume storage.</p></article>
+        <article><span>04</span><h3>Redis</h3><p>Internal object cache for WordPress.</p></article>
+        <article><span>05</span><h3>Adminer</h3><p>Restricted database management interface.</p></article>
+        <article><span>06</span><h3>Showcase</h3><p>Independent static website, without PHP or a database.</p></article>
+        <article><span>07</span><h3>FTP / FTPS</h3><p>Encrypted file-transfer service for WordPress files.</p></article>
+      </div>
+    </section>
+
+    <section id="security">
+      <div class="eyebrow">03 / ENGINEERING PRINCIPLES</div>
+      <h2>Built around isolation.</h2>
+      <div class="cards">
+        <article><h3>Secrets</h3><p>Credentials supplied through local, Git-ignored Docker secret files.</p></article>
+        <article><h3>Networks</h3><p>Separate application, database and cache communication paths.</p></article>
+        <article><h3>Persistence</h3><p>Docker named volumes preserve database and website files across recreation.</p></article>
+        <article><h3>Lifecycle</h3><p>Foreground daemons, restart policies and health checks.</p></article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>42 INCEPTION / INFRASTRUCTURE SHOWCASE</span>
+    <span id="year"></span>
+  </footer>
+</body>
+</html>
