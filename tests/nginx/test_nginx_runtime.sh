@@ -67,48 +67,47 @@ fi
 # ------------------------------------------------------------------------------
 echo "==> Test 2: Verifying TLS protocol negotiation (TLS 1.2 & 1.3 only)..."
 
-# Test TLS 1.2 acceptance
-TLS12_RES=$(openssl s_client -connect "${TARGET_IP}:${TARGET_PORT}" \
-    -servername "${DOMAIN_NAME}" \
-    -tls1_2 </dev/null 2>&1 || true)
-if echo "${TLS12_RES}" | grep -qE "Protocol[[:space:]]*:[[:space:]]*TLSv1\.2"; then
+# Verify TLS negotiation using process status and an actual cipher.
+# OpenSSL can print the attempted protocol even after a failed handshake.
+tls_handshake_succeeds() {
+    local version="$1"
+    local expected="$2"
+    local output
+
+    if ! output=$(timeout 8 openssl s_client \
+        -connect "${TARGET_IP}:${TARGET_PORT}" \
+        -servername "${DOMAIN_NAME}" \
+        "-${version}" </dev/null 2>&1); then
+        return 1
+    fi
+
+    grep -Eq "New, ${expected}, Cipher is [A-Za-z0-9_-]+" <<< "$output"
+}
+
+# Modern protocols must successfully negotiate a real cipher.
+if tls_handshake_succeeds tls1_2 'TLSv1\.2'; then
     log_pass "TLS 1.2 negotiation accepted successfully."
 else
     log_fail "TLS 1.2 connection failed."
 fi
 
-# Test TLS 1.3 acceptance
-TLS13_RES=$(openssl s_client -connect "${TARGET_IP}:${TARGET_PORT}" \
-    -servername "${DOMAIN_NAME}" \
-    -tls1_3 </dev/null 2>&1 || true)
-if echo "${TLS13_RES}" | grep -qE "Protocol[[:space:]]*:[[:space:]]*TLSv1\.3"; then
+if tls_handshake_succeeds tls1_3 'TLSv1\.3'; then
     log_pass "TLS 1.3 negotiation accepted successfully."
 else
     log_fail "TLS 1.3 connection failed."
 fi
 
-# Test TLS 1.0 rejection
-TLS10_RES=$(openssl s_client -connect "${TARGET_IP}:${TARGET_PORT}" \
-    -servername "${DOMAIN_NAME}" \
-    -tls1 </dev/null 2>&1 || true)
-if echo "${TLS10_RES}" | grep -qE "handshake failure|unsupported protocol|wrong version number"; then
-    log_pass "Obsolete protocol rejection verified: TLS 1.0 rejected."
-elif echo "${TLS10_RES}" | grep -qE "Protocol[[:space:]]*:[[:space:]]*TLSv1(\.0)?"; then
+# Obsolete protocols must not complete a successful handshake.
+if tls_handshake_succeeds tls1 'TLSv1(\.0)?'; then
     log_fail "Security vulnerability: Server accepted obsolete TLS 1.0!"
 else
-    log_pass "TLS 1.0 connection refused or rejected by client/server security policy."
+    log_pass "Obsolete protocol rejection verified: TLS 1.0 rejected."
 fi
 
-# Test TLS 1.1 rejection
-TLS11_RES=$(openssl s_client -connect "${TARGET_IP}:${TARGET_PORT}" \
-    -servername "${DOMAIN_NAME}" \
-    -tls1_1 </dev/null 2>&1 || true)
-if echo "${TLS11_RES}" | grep -qE "handshake failure|unsupported protocol|wrong version number"; then
-    log_pass "Obsolete protocol rejection verified: TLS 1.1 rejected."
-elif echo "${TLS11_RES}" | grep -qE "Protocol[[:space:]]*:[[:space:]]*TLSv1\.1"; then
+if tls_handshake_succeeds tls1_1 'TLSv1\.1'; then
     log_fail "Security vulnerability: Server accepted obsolete TLS 1.1!"
 else
-    log_pass "TLS 1.1 connection refused or rejected by client/server security policy."
+    log_pass "Obsolete protocol rejection verified: TLS 1.1 rejected."
 fi
 
 # ------------------------------------------------------------------------------
