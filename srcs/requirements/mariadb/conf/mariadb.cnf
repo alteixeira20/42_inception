@@ -1,0 +1,63 @@
+# ==============================================================================
+# Inception MariaDB Server Configuration
+# Base: Debian 12 Bookworm
+# ==============================================================================
+
+[server]
+
+[mysqld]
+# Daemon user and directory locations
+user                    = mysql
+pid-file                = /run/mysqld/mysqld.pid
+socket                  = /run/mysqld/mysqld.sock
+basedir                 = /usr
+datadir                 = /var/lib/mysql
+tmpdir                  = /tmp
+lc-messages-dir         = /usr/share/mysql
+
+# Network isolation and binding
+# Binds to 0.0.0.0 inside container; access restricted to internal data_net network
+bind-address            = 0.0.0.0
+port                    = 3306
+
+# Disable DNS reverse resolution for client IPs (container performance and reliability)
+skip-name-resolve
+
+# Connection and packet parameters
+max_connections         = 100
+connect_timeout         = 5
+wait_timeout            = 600
+interactive_timeout     = 600
+max_allowed_packet      = 64M
+
+# Buffers and Caches
+key_buffer_size         = 16M
+sort_buffer_size        = 4M
+read_buffer_size        = 2M
+read_rnd_buffer_size    = 4M
+myisam_sort_buffer_size = 16M
+thread_cache_size       = 128
+tmp_table_size          = 32M
+max_heap_table_size     = 32M
+
+# Character set and Collation
+character-set-server    = utf8mb4
+collation-server        = utf8mb4_unicode_ci
+
+# Storage Engine (InnoDB)
+default_storage_engine  = InnoDB
+innodb_buffer_pool_size = 128M
+innodb_log_buffer_size  = 8M
+innodb_file_per_table   = 1
+innodb_open_files       = 400
+innodb_io_capacity      = 400
+innodb_flush_method     = O_DIRECT
+
+# Binary log expiration
+expire_logs_days        = 10
+
+[embedded]
+
+[mariadb]
+
+[mariadb-10.11]
